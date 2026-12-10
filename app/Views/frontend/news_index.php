@@ -85,6 +85,25 @@ $categoryUrl = static function (string $slug) use ($q): string {
           <button type="button" class="news-featured-next" aria-label="Berita utama berikutnya">&rarr;</button>
         </div>
       </div>
+      <div class="news-featured-thumbnails" role="group" aria-label="Pilih berita utama">
+        <?php foreach ($featuredNews as $index => $featured): ?>
+        <button
+          type="button"
+          class="news-featured-thumb<?= $index === 0 ? ' is-active' : '' ?>"
+          data-news-slide="<?= $index ?>"
+          aria-label="Tampilkan berita utama: <?= esc($featured['title']) ?>"
+          aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>">
+          <span class="news-featured-thumb-image">
+            <?php if (! empty($featured['thumbnail'])): ?>
+              <img src="<?= base_url('uploads/' . esc($featured['thumbnail'])) ?>" alt="" loading="lazy">
+            <?php else: ?>
+              <span aria-hidden="true">SMTI</span>
+            <?php endif; ?>
+          </span>
+          <span class="news-featured-thumb-title"><?= esc($featured['title']) ?></span>
+        </button>
+        <?php endforeach; ?>
+      </div>
       <?php endif; ?>
       <?php else: ?>
       <div class="news-lead-card news-lead-empty">
@@ -123,45 +142,56 @@ $categoryUrl = static function (string $slug) use ($q): string {
           <p class="news-sidebar-empty">Artikel populer akan tampil setelah berita diterbitkan.</p>
         <?php endif; ?>
       </section>
+    </aside>
+  </div>
 
-      <div class="news-info-widgets">
-        <section class="news-info-widget weather-widget" aria-label="Widget cuaca Banda Aceh">
-          <span class="news-widget-label">CUACA LOKAL</span>
+  <div class="news-info-widgets news-info-widgets-wide">
+    <section class="news-info-widget weather-widget" aria-label="Widget cuaca Banda Aceh">
+      <div class="news-weather-copy">
+        <span class="news-widget-label">CUACA LOKAL</span>
+        <div class="news-weather-summary">
           <strong>Banda Aceh</strong>
           <?php if ($weather): ?>
             <span class="news-weather-reading"><?= esc($weather['temperature']) ?>°C</span>
-            <span class="news-widget-status"><?= esc($weather['condition']) ?><?= ! empty($weather['updatedAt']) ? ' · ' . esc($weather['updatedAt']) . ' WIB' : '' ?></span>
-          <?php else: ?>
-            <span class="news-widget-status">Data cuaca sementara tidak tersedia</span>
           <?php endif; ?>
-          <span class="news-widget-icon" aria-hidden="true"><?= esc($weather['icon'] ?? '☁') ?></span>
-          <a class="news-weather-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Data Open-Meteo</a>
-        </section>
-        <section class="news-prayer-widget" aria-labelledby="prayerHeading">
-          <div class="news-prayer-heading">
-            <div>
-              <span class="news-widget-label">JADWAL SHALAT · BANDA ACEH</span>
-              <h2 id="prayerHeading">Hari ini</h2>
-            </div>
-            <span class="news-prayer-method">METODE KEMENAG RI</span>
-          </div>
-          <?php if ($prayerSchedule && ! empty($prayerSchedule['times'])): ?>
-            <p class="news-prayer-date"><?= esc(tgl_id($prayerSchedule['date'])) ?> <span>WIB</span></p>
-            <div class="news-prayer-times">
-              <?php foreach ($prayerSchedule['times'] as $prayer): ?>
-                <div class="news-prayer-time">
-                  <span><?= esc($prayer['name']) ?></span>
-                  <strong><?= esc($prayer['time']) ?></strong>
-                </div>
-              <?php endforeach; ?>
-            </div>
-            <p class="news-prayer-source">Perhitungan Kemenag RI · <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener noreferrer">sumber data</a></p>
-          <?php else: ?>
-            <p class="news-prayer-unavailable">Jadwal salat hari ini belum dapat dimuat. Silakan coba beberapa saat lagi.</p>
-          <?php endif; ?>
-        </section>
+        </div>
+        <?php if ($weather): ?>
+          <span class="news-widget-status"><?= esc($weather['condition']) ?><?= ! empty($weather['updatedAt']) ? ' · ' . esc($weather['updatedAt']) . ' WIB' : '' ?></span>
+        <?php else: ?>
+          <span class="news-widget-status">Data cuaca sementara tidak tersedia</span>
+        <?php endif; ?>
+        <a class="news-weather-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Data Open-Meteo</a>
       </div>
-    </aside>
+      <span class="news-widget-icon" aria-hidden="true"><?= esc($weather['icon'] ?? '☁') ?></span>
+    </section>
+
+    <section class="news-prayer-widget" aria-labelledby="prayerHeading">
+      <div class="news-prayer-copy">
+        <div class="news-prayer-heading">
+          <div>
+            <span class="news-widget-label">JADWAL SHALAT</span>
+            <h2 id="prayerHeading">Banda Aceh</h2>
+          </div>
+          <span class="news-prayer-method">KEMENAG RI</span>
+        </div>
+        <?php if ($prayerSchedule && ! empty($prayerSchedule['times'])): ?>
+          <p class="news-prayer-date"><?= esc(tgl_id($prayerSchedule['date'])) ?> <span>WIB</span></p>
+          <p class="news-prayer-source">Perhitungan Kemenag RI · <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener noreferrer">sumber data</a></p>
+        <?php endif; ?>
+      </div>
+      <?php if ($prayerSchedule && ! empty($prayerSchedule['times'])): ?>
+        <div class="news-prayer-times">
+          <?php foreach ($prayerSchedule['times'] as $prayer): ?>
+            <div class="news-prayer-time">
+              <span><?= esc($prayer['name']) ?></span>
+              <strong><?= esc($prayer['time']) ?></strong>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php else: ?>
+        <p class="news-prayer-unavailable">Jadwal salat hari ini belum dapat dimuat. Silakan coba beberapa saat lagi.</p>
+      <?php endif; ?>
+    </section>
   </div>
 
   <section class="news-feed" id="artikel">

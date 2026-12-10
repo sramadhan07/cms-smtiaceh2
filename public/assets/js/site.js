@@ -73,7 +73,7 @@
 
   var newsFeaturedSlider = d.querySelector('.news-featured-swiper');
   if (window.Swiper && newsFeaturedSlider && newsFeaturedSlider.querySelectorAll('.swiper-slide').length > 1) {
-    new Swiper(newsFeaturedSlider, {
+    var newsFeaturedSwiper = new Swiper(newsFeaturedSlider, {
       speed: 700,
       loop: true,
       grabCursor: true,
@@ -87,6 +87,22 @@
         prevEl: d.querySelector('.news-featured-prev')
       }
     });
+    var featuredThumbs = [].slice.call(d.querySelectorAll('.news-featured-thumb'));
+    var setActiveFeaturedThumb = function () {
+      featuredThumbs.forEach(function (thumb, index) {
+        var active = index === newsFeaturedSwiper.realIndex;
+        thumb.classList.toggle('is-active', active);
+        thumb.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+
+    featuredThumbs.forEach(function (thumb) {
+      thumb.addEventListener('click', function () {
+        newsFeaturedSwiper.slideToLoop(parseInt(thumb.dataset.newsSlide || '0', 10));
+      });
+    });
+    newsFeaturedSwiper.on('slideChange', setActiveFeaturedThumb);
+    setActiveFeaturedThumb();
   }
 
   // Navigasi halaman untuk 6 card berita
