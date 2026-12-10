@@ -1859,3 +1859,166 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
     font-size: .56rem;
   }
 }
+
+.staff-directory {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 8rem 0 5rem;
+}
+
+.staff-directory-header {
+  max-width: 780px;
+  margin: 0 auto 52px;
+  text-align: center;
+}
+
+.staff-directory-eyebrow,
+.staff-section-heading > span {
+  color: var(--green);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.staff-directory-header h1 {
+  margin: 12px 0;
+  color: var(--kmp-navy);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.staff-directory-header > p {
+  color: var(--mut);
+  margin: 0 auto;
+}
+
+.staff-directory-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.staff-directory-nav a {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--kmp-navy);
+  font-size: .84rem;
+  font-weight: 700;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.staff-directory-nav a:hover,
+.staff-directory-nav a:focus-visible {
+  border-color: var(--kmp-navy);
+  background: var(--kmp-navy);
+  color: #fff;
+}
+
+.staff-directory-section {
+  margin-top: 44px;
+}
+
+.staff-section-heading {
+  margin-bottom: 20px;
+}
+
+.staff-section-heading h2 {
+  margin-top: 5px;
+  color: var(--kmp-navy);
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.staff-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+}
+
+.staff-profile-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgba(0, 51, 102, .07);
+}
+
+.staff-profile-photo,
+.staff-profile-placeholder {
+  display: flex;
+  width: 100%;
+  height: 245px;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  background: linear-gradient(135deg, var(--sky), var(--mint));
+}
+
+.staff-profile-placeholder {
+  color: var(--kmp-navy);
+  font-size: 4rem;
+  font-weight: 800;
+}
+
+.staff-profile-copy {
+  padding: 20px;
+}
+
+.staff-profile-position {
+  color: var(--green);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.staff-profile-copy h3 {
+  margin: 7px 0 8px;
+  color: var(--kmp-navy);
+  font-size: 1.15rem;
+}
+
+.staff-profile-copy p,
+.staff-profile-bio {
+  color: var(--mut);
+  font-size: .88rem;
+  line-height: 1.65;
+}
+
+.staff-profile-copy p {
+  margin: 4px 0;
+}
+
+.staff-profile-copy .staff-homeroom {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.staff-profile-bio {
+  margin-top: 12px;
+}
+
+.staff-directory-empty {
+  padding: 22px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  color: var(--mut);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .staff-directory {
+    width: min(100% - 28px, 1120px);
+    padding-top: 6.5rem;
+  }
+
+  .staff-directory-header {
+    margin-bottom: 36px;
+  }
+
+  .staff-profile-photo,
+  .staff-profile-placeholder {
+    height: 220px;
+  }
+}

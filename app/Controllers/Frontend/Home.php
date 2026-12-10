@@ -17,6 +17,42 @@ class Home extends BaseController
         $newsPages = 1;
         $newsTotal = 0;
         $perPage = 6;
+        $sliders = null;
+
+        try {
+            $db = db_connect();
+            if ($db->tableExists('hero_slides')) {
+                $publishedSlides = $db->table('hero_slides')
+                    ->where('status', 'publish')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->limit(8)
+                    ->get()
+                    ->getResultArray();
+                if ($publishedSlides !== []) {
+                    $sliders = array_map(static function (array $slide): array {
+                        $imageUrl = (string) $slide['image_url'];
+                        if (str_starts_with($imageUrl, '/uploads/media/')) {
+                            $imageUrl = base_url(ltrim($imageUrl, '/'));
+                        }
+
+                        return [
+                            'badge' => $slide['badge'],
+                            't1' => $slide['title_line1'],
+                            't2' => $slide['title_line2'],
+                            'desc' => $slide['description'],
+                            'b1_t' => $slide['button1_text'] ?? '',
+                            'b1_u' => $slide['button1_url'] ?? '',
+                            'b2_t' => $slide['button2_text'] ?? '',
+                            'b2_u' => $slide['button2_url'] ?? '',
+                            'img' => $imageUrl,
+                        ];
+                    }, $publishedSlides);
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Homepage hero slides query failed: {0}', [$e->getMessage()]);
+        }
 
         try {
             $db = db_connect();
@@ -137,6 +173,7 @@ class Home extends BaseController
             'newsPages' => $newsPages,
             'newsTotal' => $newsTotal,
             'perPage' => $perPage,
+            'sliders' => $sliders,
         ]);
     }
 }

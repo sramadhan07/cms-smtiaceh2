@@ -32,7 +32,9 @@ $M = [
     ],
     'Modul Khusus Sekolah' => [
         ['Direktori SDM', 'person-badge', null, 'school_profile.view', [
-            $S('Kepala Sekolah', 'kepala-sekolah', 'school_profile.view'), $S('Guru & Wali Kelas', 'guru-wali-kelas', 'school_profile.view'), $S('Staf Tata Usaha', 'staf-tata-usaha', 'school_profile.view')]],
+            ['Kepala Sekolah & KTU', 'admin/sdm/kepala-ktu', 'school_profile.view'],
+            ['Guru & Wali Kelas', 'admin/sdm/guru-wali-kelas', 'school_profile.view'],
+            ['Staf Tata Usaha', 'admin/sdm/staf-tata-usaha', 'school_profile.view']]],
         ['Akademik & Kesiswaan', 'mortarboard', null, 'achievements.view', [
             $S('Program / Jurusan', 'program-jurusan', 'achievements.view'), $S('Ekstrakurikuler', 'ekstrakurikuler', 'achievements.view'), $S('Prestasi Sekolah', 'prestasi-sekolah', 'achievements.view')]],
         ['Agenda & Unduhan', 'calendar-event', null, 'events.view', [
@@ -41,9 +43,9 @@ $M = [
             $S('Alur & Informasi', 'ppdb-alur-informasi', 'services.view'), $S('Brosur Digital', 'ppdb-brosur-digital', 'services.view')]],
     ],
     'Tampilan & Navigasi' => [
-        ['Hero Slider', 'card-image', 'admin/soon/hero-slider', 'appearance.view'],
-        ['Menu Navigasi', 'list-nested', 'admin/soon/menu-navigasi', 'navigation.view'],
-        ['Identitas Visual', 'palette', 'admin/soon/identitas-visual', 'appearance.view'],
+        ['Hero Slider', 'card-image', 'admin/appearance/slides', 'appearance.view'],
+        ['Menu Navigasi', 'list-nested', 'admin/navigation', 'navigation.view'],
+        ['Identitas Visual', 'palette', 'admin/appearance/identity', 'appearance.view'],
     ],
     'Interaksi & SEO' => [
         ['Pesan Masuk', 'inbox', 'admin/soon/pesan-masuk', 'notifications.view'],

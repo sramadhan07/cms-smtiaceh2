@@ -76,12 +76,14 @@ $newsPageUrl = static fn (int $page): string => base_url() . '?news_page=' . $pa
             <span class="mask"><span class="anim-up d3 mint-grad" style="display:block"><?= esc($s['t2']) ?></span></span>
           </h1>
           <div class="mask"><p class="anim-up d4"><?= esc($s['desc']) ?></p></div>
-          <div class="mask">
-            <div class="cta anim-up d4">
-              <a href="<?= esc($s['b1_u']) ?>" class="btn fill"><?= esc($s['b1_t']) ?> &rarr;</a>
-              <a href="<?= esc($s['b2_u']) ?>" class="btn white-glass"><?= esc($s['b2_t']) ?></a>
-            </div>
-          </div>
+            <?php if ((! empty($s['b1_t']) && ! empty($s['b1_u'])) || (! empty($s['b2_t']) && ! empty($s['b2_u']))): ?>
+              <div class="mask">
+                <div class="cta anim-up d4">
+                  <?php if (! empty($s['b1_t']) && ! empty($s['b1_u'])): ?><a href="<?= esc($s['b1_u']) ?>" class="btn fill"><?= esc($s['b1_t']) ?> &rarr;</a><?php endif; ?>
+                  <?php if (! empty($s['b2_t']) && ! empty($s['b2_u'])): ?><a href="<?= esc($s['b2_u']) ?>" class="btn white-glass"><?= esc($s['b2_t']) ?></a><?php endif; ?>
+                </div>
+              </div>
+            <?php endif; ?>
         </div>
       </div>
       <?php endforeach; ?>
