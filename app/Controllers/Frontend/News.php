@@ -10,12 +10,14 @@ class News extends BaseController
 {
     public function index()
     {
+        helper('site');
+
         $now = date('Y-m-d H:i:s');
         $cat = trim((string) $this->request->getGet('kategori'));
         $q   = trim((string) $this->request->getGet('q'));
 
         $m = (new Model())->setTable('posts');
-        $m->select('posts.title, posts.slug, posts.excerpt, posts.content, posts.published_at, c.name AS category')
+        $m->select('posts.title, posts.slug, posts.excerpt, posts.content, posts.published_at, posts.thumbnail, c.name AS category')
             ->join('categories c', 'c.id = posts.category_id', 'left')
             ->where('posts.status', 'publish')->where('posts.published_at <=', $now);
         if ($cat !== '') {
@@ -39,6 +41,8 @@ class News extends BaseController
 
     public function show(string $slug)
     {
+        helper('site');
+
         $db   = db_connect();
         $now  = date('Y-m-d H:i:s');
         $post = $db->table('posts p')->select('p.*, c.name AS category, u.name AS author')
@@ -49,7 +53,7 @@ class News extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $related = $db->table('posts')->select('title, slug, excerpt, content, published_at')
+        $related = $db->table('posts')->select('title, slug, excerpt, content, published_at, thumbnail')
             ->where('status', 'publish')->where('published_at <=', $now)->where('id !=', $post['id'])
             ->orderBy('published_at', 'DESC')->limit(3)->get()->getResultArray();
 

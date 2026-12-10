@@ -91,12 +91,16 @@ abstract class ContentBase extends BaseController
 
     public function store()
     {
-        if (! $this->validate(['title' => 'required|max_length[200]'])) {
-            return redirect()->back()->withInput()->with('error', 'Judul wajib diisi (maks. 200 karakter).');
+        if (! $this->validateContentRequest()) {
+            return redirect()->back()->withInput()->with('error', $this->validationErrorMessage('Judul wajib diisi (maks. 200 karakter).'));
         }
 
         $db   = db_connect();
         $data = $this->collect(null) + ['author_id' => (int) session('userId'), 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')];
+        $thumbnail = $this->storeThumbnailUpload();
+        if ($thumbnail !== null) {
+            $data['thumbnail'] = $thumbnail;
+        }
         $db->table($this->table)->insert($data);
         $id = $db->insertID();
 
@@ -107,11 +111,15 @@ abstract class ContentBase extends BaseController
 
     public function update(int $id)
     {
-        if (! $this->validate(['title' => 'required|max_length[200]'])) {
-            return redirect()->back()->withInput()->with('error', 'Judul wajib diisi (maks. 200 karakter).');
+        if (! $this->validateContentRequest()) {
+            return redirect()->back()->withInput()->with('error', $this->validationErrorMessage('Judul wajib diisi (maks. 200 karakter).'));
         }
 
         $data = $this->collect($id) + ['updated_at' => date('Y-m-d H:i:s'), 'trashed_at' => null];
+        $thumbnail = $this->storeThumbnailUpload();
+        if ($thumbnail !== null) {
+            $data['thumbnail'] = $thumbnail;
+        }
         db_connect()->table($this->table)->where('id', $id)->update($data);
 
         (new ActivityLogModel())->record((int) session('userId'), 'content_updated', $this->route, 'Mengubah: ' . $data['title']);
@@ -180,6 +188,66 @@ abstract class ContentBase extends BaseController
         }
 
         return $d;
+    }
+
+    private function validateContentRequest(): bool
+    {
+        $rules = ['title' => 'required|max_length[200]'];
+        $file = $this->isPage() ? null : $this->request->getFile('thumbnail');
+
+        if ($file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+            $rules['thumbnail'] = [
+                'label' => 'Thumbnail',
+                'rules' => 'uploaded[thumbnail]|is_image[thumbnail]|mime_in[thumbnail,image/jpeg,image/png,image/webp]|max_size[thumbnail,5120]',
+                'errors' => [
+                    'uploaded' => 'Pilih file gambar thumbnail.',
+                    'is_image' => 'File thumbnail harus berupa gambar yang valid.',
+                    'mime_in'  => 'Format thumbnail harus JPG, PNG, atau WebP.',
+                    'max_size' => 'Ukuran thumbnail maksimal 5 MB.',
+                ],
+            ];
+        }
+
+        return $this->validate($rules);
+    }
+
+    private function validationErrorMessage(string $fallback): string
+    {
+        $errors = $this->validator->getErrors();
+
+        return $errors === [] ? $fallback : (string) reset($errors);
+    }
+
+    private function storeThumbnailUpload(): ?string
+    {
+        if ($this->isPage()) {
+            return null;
+        }
+
+        $file = $this->request->getFile('thumbnail');
+        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        $extensions = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+        ];
+        $mime = $file->getMimeType();
+        if (! isset($extensions[$mime])) {
+            throw new \RuntimeException('Format thumbnail tidak didukung.');
+        }
+
+        $uploadPath = rtrim(FCPATH, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
+        if (! is_dir($uploadPath) && ! mkdir($uploadPath, 0755, true) && ! is_dir($uploadPath)) {
+            throw new \RuntimeException('Folder upload thumbnail tidak dapat dibuat.');
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+        $file->move($uploadPath, $filename);
+
+        return $filename;
     }
 
     protected function uniqueSlug(string $raw, ?int $id): string

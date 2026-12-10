@@ -22,7 +22,13 @@ $link = static fn (int $p) => base_url('berita') . '?' . http_build_query(array_
   <div class="grid">
     <?php foreach ($rows as $a): ?>
     <a class="card rv" href="<?= base_url('berita/' . $a['slug']) ?>">
-      <div class="thumb">SMTI</div>
+      <div class="news-index-thumb">
+        <?php if (! empty($a['thumbnail'])): ?>
+          <img src="<?= base_url('uploads/' . esc($a['thumbnail'])) ?>" alt="" loading="lazy">
+        <?php else: ?>
+          <span>SMTI ACEH</span>
+        <?php endif; ?>
+      </div>
       <span class="n"><?= esc(strtoupper($a['category'] ?? 'Berita')) ?> &middot; <?= esc(tgl_id($a['published_at'])) ?></span>
       <h3 class="serif"><?= esc($a['title']) ?></h3><p><?= esc(ringkas($a)) ?></p>
     </a>

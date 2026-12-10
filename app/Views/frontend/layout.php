@@ -36,7 +36,7 @@ $isSpmb = $currentUri === 'spmb';
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=6') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=8') ?>">
 </head>
 <body>
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>

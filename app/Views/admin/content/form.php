@@ -7,7 +7,7 @@ $edit   = $row !== null;
 $val    = static fn ($k, $d = '') => old($k, $row[$k] ?? $d);
 $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['published_at'])) : '';
 ?>
-<form action="<?= $edit ? base_url("admin/$R/{$row['id']}/update") : base_url("admin/$R/store") ?>" method="post" id="frm">
+<form action="<?= $edit ? base_url("admin/$R/{$row['id']}/update") : base_url("admin/$R/store") ?>" method="post" enctype="multipart/form-data" id="frm">
     <?= csrf_field() ?>
     <div class="row g-3 fade-in">
         <div class="col-lg-8">
@@ -71,6 +71,18 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
             </div>
 
             <?php if (! $cfg['isPage']): ?>
+                <div class="card p-4 mb-3">
+                    <label for="thumbnail" class="form-label fw-semibold">Gambar Thumbnail</label>
+                    <input type="file" name="thumbnail" id="thumbnail" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">JPG, PNG, atau WebP. Maksimal 5 MB.</div>
+                    <img
+                        id="thumbnail-preview"
+                        class="img-fluid rounded mt-3"
+                        style="max-height:220px;object-fit:cover"
+                        src="<?= ! empty($row['thumbnail']) ? esc(base_url('uploads/' . $row['thumbnail'])) : '' ?>"
+                        alt="Pratinjau thumbnail"
+                        <?= empty($row['thumbnail']) ? 'hidden' : '' ?>>
+                </div>
                 <div class="card p-4">
                     <h6 class="fw-bold mb-3">Kategori</h6>
                     <select name="category_id" class="form-select">
@@ -129,12 +141,24 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
         t = document.getElementById('title'),
         s = document.getElementById('slug'),
         ex = document.getElementById('excerpt'),
+        thumbnailInput = document.getElementById('thumbnail'),
+        thumbnailPreview = document.getElementById('thumbnail-preview'),
         btnVisual = document.getElementById('btn-visual'),
         btnHtml = document.getElementById('btn-html'),
         visualWrap = document.getElementById('ed-visual-wrap'),
         htmlWrap = document.getElementById('ed-html-wrap'),
         htmlCode = document.getElementById('html-code'),
         isHtmlMode = false;
+
+    if (thumbnailInput && thumbnailPreview) {
+        thumbnailInput.addEventListener('change', function () {
+            var file = thumbnailInput.files && thumbnailInput.files[0];
+            if (file) {
+                thumbnailPreview.src = URL.createObjectURL(file);
+                thumbnailPreview.hidden = false;
+            }
+        });
+    }
 
     function getQuillHtml() {
         return q.getText().trim() === '' && !q.root.querySelector('img') ? '' : q.root.innerHTML;

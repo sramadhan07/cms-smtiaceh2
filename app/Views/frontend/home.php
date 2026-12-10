@@ -50,11 +50,14 @@ $programs = $programs ?? [
   ]
 ];
 
-$allNews = $latest ?? [];
-$featuredNews = array_slice($allNews, 0, 2);
-$gridNews = array_slice($allNews, 2);
-$perPage = 6;
-$totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
+$featuredNews = $featuredNews ?? [];
+$gridNews = $gridNews ?? [];
+$announcementNews = $announcementNews ?? [];
+$newsPage = $newsPage ?? 1;
+$newsPages = $newsPages ?? 1;
+$newsTotal = $newsTotal ?? count($gridNews);
+$perPage = $perPage ?? 6;
+$newsPageUrl = static fn (int $page): string => base_url() . '?news_page=' . $page . '#berita';
 ?>
 
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -128,7 +131,7 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
   </div>
 </section>
 
-<?php if (! empty($allNews)): ?>
+<?php if (! empty($featuredNews) || ! empty($gridNews) || ! empty($announcementNews)): ?>
 <section class="sec-soft" id="berita">
   <div class="sec-inner">
     <div class="news-head">
@@ -140,6 +143,7 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
     </div>
 
     <!-- 2 Berita Utama Terbaru -->
+    <?php if (! empty($featuredNews)): ?>
     <div class="news-featured-grid">
       <?php foreach ($featuredNews as $i => $a): ?>
       <a class="news-hero-card rv" style="--d:<?= number_format($i * 0.12, 2) ?>s" href="<?= base_url('berita/' . $a['slug']) ?>">
@@ -160,21 +164,53 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
       </a>
       <?php endforeach; ?>
     </div>
+    <?php endif; ?>
+
+    <?php if (! empty($announcementNews)): ?>
+    <aside class="announcement-panel rv" aria-labelledby="announcementHeading">
+      <div class="announcement-head">
+        <div class="announcement-mark" aria-hidden="true">!</div>
+        <div class="announcement-heading">
+          <span class="announcement-kicker">Informasi penting</span>
+          <h3 id="announcementHeading">Pengumuman Sekolah</h3>
+          <p>Informasi terbaru untuk siswa, orang tua, dan masyarakat.</p>
+        </div>
+        <a class="announcement-all" href="<?= base_url('berita?kategori=pengumuman') ?>">Semua pengumuman <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="announcement-list">
+        <?php foreach ($announcementNews as $a): ?>
+        <a class="announcement-card" href="<?= base_url('berita/' . $a['slug']) ?>">
+          <div class="announcement-media">
+            <?php if (! empty($a['thumbnail'])): ?>
+              <img src="<?= base_url('uploads/' . esc($a['thumbnail'])) ?>" alt="" loading="lazy">
+            <?php else: ?>
+              <span aria-hidden="true">INFO</span>
+            <?php endif; ?>
+          </div>
+          <div class="announcement-copy">
+            <span class="announcement-date"><?= esc(tgl_id($a['published_at'])) ?></span>
+            <h4><?= esc($a['title']) ?></h4>
+            <p><?= esc(ringkas($a, 110)) ?></p>
+            <span class="announcement-read">Baca pengumuman &rarr;</span>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </aside>
+    <?php endif; ?>
 
     <!-- 6 Card Berita dengan Navigasi Halaman -->
-    <?php if (! empty($gridNews)): ?>
     <div class="news-sub-header rv">
       <span class="news-sub-title">Berita Lainnya</span>
-      <span class="news-sub-count" id="newsPageInfo">Halaman 1 dari <?= $totalPages ?></span>
+      <?php if ($newsTotal > 0): ?>
+        <span class="news-sub-count">Menampilkan <?= (($newsPage - 1) * $perPage) + 1 ?>–<?= (($newsPage - 1) * $perPage) + count($gridNews) ?> dari <?= $newsTotal ?> berita</span>
+      <?php endif; ?>
     </div>
 
-    <div class="news-six-grid" id="newsSixGrid" data-per-page="<?= $perPage ?>">
-      <?php foreach ($gridNews as $idx => $a):
-        $pageNum = (int) floor($idx / $perPage) + 1;
-      ?>
-      <a class="news-mini-card <?= $pageNum > 1 ? 'is-hidden-page' : '' ?>"
-         data-page="<?= $pageNum ?>"
-         href="<?= base_url('berita/' . $a['slug']) ?>">
+    <?php if (! empty($gridNews)): ?>
+    <div class="news-six-grid">
+      <?php foreach ($gridNews as $a): ?>
+      <a class="news-mini-card" href="<?= base_url('berita/' . $a['slug']) ?>">
         <div class="news-mini-thumb">
           <?php if (! empty($a['thumbnail'])): ?>
             <img src="<?= base_url('uploads/' . esc($a['thumbnail'])) ?>" alt="<?= esc($a['title']) ?>" loading="lazy">
@@ -190,18 +226,34 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
       </a>
       <?php endforeach; ?>
     </div>
+    <?php else: ?>
+      <p class="news-empty">Belum ada berita lainnya.</p>
+    <?php endif; ?>
 
-    <?php if ($totalPages > 1): ?>
-    <nav class="news-pager" id="newsPager" aria-label="Navigasi halaman berita" data-total-pages="<?= $totalPages ?>">
-      <button type="button" class="pager-btn" id="prevNewsPage" disabled>&larr; Sebelumnya</button>
-      <div class="pager-pages" id="newsPagerNumbers">
-        <?php for ($p = 1; $p <= $totalPages; $p++): ?>
-          <button type="button" class="pager-num <?= $p === 1 ? 'active' : '' ?>" data-page="<?= $p ?>"><?= $p ?></button>
+    <?php if ($newsTotal > 0): ?>
+    <nav class="news-pager" aria-label="Navigasi halaman berita">
+      <?php if ($newsPage > 1): ?>
+        <a class="pager-btn" rel="prev" href="<?= esc($newsPageUrl($newsPage - 1)) ?>">&larr; Sebelumnya</a>
+      <?php else: ?>
+        <span class="pager-btn is-disabled" aria-disabled="true">&larr; Sebelumnya</span>
+      <?php endif; ?>
+
+      <div class="pager-pages" aria-label="Pilih halaman">
+        <?php for ($p = 1; $p <= $newsPages; $p++): ?>
+          <?php if ($p === $newsPage): ?>
+            <span class="pager-num active" aria-current="page"><?= $p ?></span>
+          <?php else: ?>
+            <a class="pager-num" href="<?= esc($newsPageUrl($p)) ?>"><?= $p ?></a>
+          <?php endif; ?>
         <?php endfor; ?>
       </div>
-      <button type="button" class="pager-btn" id="nextNewsPage">Berikutnya &rarr;</button>
+
+      <?php if ($newsPage < $newsPages): ?>
+        <a class="pager-btn" rel="next" href="<?= esc($newsPageUrl($newsPage + 1)) ?>">Berikutnya &rarr;</a>
+      <?php else: ?>
+        <span class="pager-btn is-disabled" aria-disabled="true">Berikutnya &rarr;</span>
+      <?php endif; ?>
     </nav>
-    <?php endif; ?>
     <?php endif; ?>
   </div>
 </section>
