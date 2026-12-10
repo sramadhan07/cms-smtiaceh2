@@ -42,6 +42,9 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->get('categories', 'Admin\Categories::index', ['filter' => 'permission:posts.view']);
     $routes->post('categories/store', 'Admin\Categories::store', ['filter' => 'permission:posts.edit']);
     $routes->post('categories/(:num)/delete', 'Admin\Categories::delete/$1', ['filter' => 'permission:posts.edit']);
+    $routes->get('tags', 'Admin\Tags::index', ['filter' => 'permission:posts.view']);
+    $routes->post('tags/store', 'Admin\Tags::store', ['filter' => 'permission:posts.edit']);
+    $routes->post('tags/(:num)/delete', 'Admin\Tags::delete/$1', ['filter' => 'permission:posts.edit']);
 
     // Pustaka media
     $routes->get('media', 'Admin\Media::index', ['filter' => 'permission:media.view']);

@@ -24,7 +24,7 @@ $M = [
     'Konten & Media' => [
         ['Berita & Artikel', 'newspaper', null, 'posts.view', [
             ['Semua Berita', 'admin/posts', 'posts.view'], ['Tambah Baru', 'admin/posts/create', 'posts.create'],
-            ['Kategori', 'admin/categories', 'posts.view'], $S('Tag', 'tag', 'posts.view'), $S('Komentar', 'komentar', 'posts.view')]],
+            ['Kategori', 'admin/categories', 'posts.view'], ['Tag', 'admin/tags', 'posts.view'], $S('Komentar', 'komentar', 'posts.view')]],
         ['Halaman', 'file-earmark-text', null, 'pages.view', [
             ['Semua Halaman', 'admin/pages', 'pages.view'], ['Tambah Baru', 'admin/pages/create', 'pages.create']]],
         ['Media Library', 'images', 'admin/media', 'media.view'],

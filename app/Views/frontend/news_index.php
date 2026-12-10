@@ -10,28 +10,41 @@ $archiveTotal = $archiveTotal ?? count($archiveRows);
 $archivePage = $archivePage ?? 1;
 $archivePages = $archivePages ?? 1;
 $cats = $cats ?? [];
+$tags = $tags ?? [];
 $cat = $cat ?? '';
+$tag = $tag ?? '';
 $q = $q ?? '';
 $hasViewCount = $hasViewCount ?? false;
 $weather = $weather ?? null;
 $prayerSchedule = $prayerSchedule ?? null;
 
-$pageUrl = static function (int $targetPage) use ($cat, $q): string {
+$pageUrl = static function (int $targetPage) use ($cat, $tag, $q): string {
     $params = array_filter([
         'kategori' => $cat !== '' ? $cat : null,
+        'tag' => $tag !== '' ? $tag : null,
         'q' => $q !== '' ? $q : null,
         'page' => $targetPage > 1 ? $targetPage : null,
     ], static fn ($value): bool => $value !== null && $value !== '');
 
     return base_url('berita') . ($params !== [] ? '?' . http_build_query($params) : '') . '#arsip';
 };
-$categoryUrl = static function (string $slug) use ($q): string {
+$categoryUrl = static function (string $slug) use ($tag, $q): string {
     $params = array_filter([
         'kategori' => $slug !== '' ? $slug : null,
+        'tag' => $tag !== '' ? $tag : null,
         'q' => $q !== '' ? $q : null,
     ], static fn ($value): bool => $value !== null && $value !== '');
 
     return base_url('berita') . ($params !== [] ? '?' . http_build_query($params) : '') . '#kategori';
+};
+$tagUrl = static function (string $slug) use ($cat, $q): string {
+    $params = array_filter([
+        'kategori' => $cat !== '' ? $cat : null,
+        'tag' => $slug !== '' ? $slug : null,
+        'q' => $q !== '' ? $q : null,
+    ], static fn ($value): bool => $value !== null && $value !== '');
+
+    return base_url('berita') . ($params !== [] ? '?' . http_build_query($params) : '') . '#tag';
 };
 ?>
 
@@ -44,6 +57,7 @@ $categoryUrl = static function (string $slug) use ($q): string {
     </div>
     <form class="news-hub-search" method="get" action="<?= base_url('berita') ?>" role="search">
       <?php if ($cat !== ''): ?><input type="hidden" name="kategori" value="<?= esc($cat) ?>"><?php endif; ?>
+      <?php if ($tag !== ''): ?><input type="hidden" name="tag" value="<?= esc($tag) ?>"><?php endif; ?>
       <label class="sr-only" for="newsSearch">Cari berita</label>
       <input id="newsSearch" type="search" name="q" value="<?= esc($q) ?>" placeholder="Cari berita...">
       <button type="submit" aria-label="Cari berita">
@@ -220,6 +234,16 @@ $categoryUrl = static function (string $slug) use ($q): string {
         </a>
       <?php endforeach; ?>
     </nav>
+    <?php if ($tags): ?>
+    <nav class="news-category-tabs" id="tag" aria-label="Filter tag berita">
+      <a href="<?= esc($tagUrl('')) ?>" class="<?= $tag === '' ? 'active' : '' ?>" <?= $tag === '' ? 'aria-current="page"' : '' ?>>Semua tag</a>
+      <?php foreach ($tags as $availableTag): ?>
+        <a href="<?= esc($tagUrl($availableTag['slug'])) ?>" class="<?= $tag === $availableTag['slug'] ? 'active' : '' ?>" <?= $tag === $availableTag['slug'] ? 'aria-current="page"' : '' ?>>
+          <?= esc($availableTag['name']) ?> <span><?= (int) $availableTag['total'] ?></span>
+        </a>
+      <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
 
     <?php if ($q !== ''): ?>
       <p class="news-search-summary">Hasil pencarian untuk <strong><?= esc($q) ?></strong></p>

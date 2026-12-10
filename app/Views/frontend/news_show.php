@@ -7,6 +7,13 @@
     <span class="tag"><?= esc($post['category'] ?? 'Berita') ?></span>
     <h1 class="serif"><?= esc($post['title']) ?></h1>
     <div class="meta"><?= esc(tgl_id($post['published_at'])) ?> &middot; <?= esc($post['author'] ?? 'Redaksi') ?> &middot; <?= $mins ?> menit baca</div>
+    <?php if ($tags): ?>
+      <nav class="news-category-tabs" aria-label="Tag berita" style="margin-top:1rem">
+        <?php foreach ($tags as $tag): ?>
+          <a href="<?= esc(base_url('berita') . '?' . http_build_query(['tag' => $tag['slug']])) ?>"><?= esc($tag['name']) ?></a>
+        <?php endforeach; ?>
+      </nav>
+    <?php endif; ?>
   </header>
   <?php if (! empty($post['thumbnail'])): ?>
     <figure class="news-cover">

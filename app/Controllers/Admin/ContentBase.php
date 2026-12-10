@@ -310,11 +310,24 @@ abstract class ContentBase extends BaseController
     private function form(?array $row, string $title)
     {
         $db = db_connect();
+        $tags = $this->isPage() ? [] : $db->table('tags')->orderBy('name')->get()->getResultArray();
+        $selectedTagIds = [];
+        if (! $this->isPage() && $row !== null) {
+            $selectedTagIds = array_map(
+                'intval',
+                array_column(
+                    $db->table('post_tags')->select('tag_id')->where('post_id', $row['id'])->get()->getResultArray(),
+                    'tag_id'
+                )
+            );
+        }
 
         return view('admin/content/form', [
             'title'      => $title,
             'cfg'        => $this->cfg(),
             'row'        => $row,
+            'tags'       => $tags,
+            'selectedTagIds' => $selectedTagIds,
             'categories' => $this->isPage() ? [] : $db->table('categories')->orderBy('name')->get()->getResultArray(),
             'parents'    => $this->isPage() ? $db->table('pages')->where('status !=', 'trash')->where('id !=', $row['id'] ?? 0)->orderBy('title')->get()->getResultArray() : [],
         ]);
@@ -325,19 +338,38 @@ abstract class ContentBase extends BaseController
         if (! $this->validateContentRequest()) {
             return redirect()->back()->withInput()->with('error', $this->validationErrorMessage('Judul wajib diisi (maks. 200 karakter).'));
         }
+        $tagIds = $this->submittedTagIds();
+        if ($tagIds === false) {
+            return redirect()->back()->withInput()->with('error', 'Pilihan tag tidak valid. Muat ulang halaman lalu pilih tag yang tersedia.');
+        }
 
         $db   = db_connect();
         $data = $this->collect(null) + ['author_id' => (int) session('userId'), 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')];
+        $uploadedThumbnail = null;
         try {
-            $thumbnail = $this->storeThumbnailUpload() ?? $this->selectedMediaThumbnail();
+            $uploadedThumbnail = $this->storeThumbnailUpload();
+            $thumbnail = $uploadedThumbnail ?? $this->selectedMediaThumbnail();
         } catch (\RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         if ($thumbnail !== null) {
             $data['thumbnail'] = $thumbnail;
         }
-        $db->table($this->table)->insert($data);
+        $db->transBegin();
+        if (! $db->table($this->table)->insert($data)) {
+            $db->transRollback();
+            $this->removeStoredThumbnail($uploadedThumbnail);
+
+            return redirect()->back()->withInput()->with('error', 'Berita tidak dapat disimpan.');
+        }
         $id = $db->insertID();
+        if (! $this->syncPostTags((int) $id, $tagIds) || ! $db->transStatus()) {
+            $db->transRollback();
+            $this->removeStoredThumbnail($uploadedThumbnail);
+
+            return redirect()->back()->withInput()->with('error', 'Berita gagal disimpan bersama pilihan tag.');
+        }
+        $db->transCommit();
 
         (new ActivityLogModel())->record((int) session('userId'), 'content_created', $this->route, 'Membuat: ' . $data['title']);
 
@@ -349,17 +381,37 @@ abstract class ContentBase extends BaseController
         if (! $this->validateContentRequest()) {
             return redirect()->back()->withInput()->with('error', $this->validationErrorMessage('Judul wajib diisi (maks. 200 karakter).'));
         }
+        $tagIds = $this->submittedTagIds();
+        if ($tagIds === false) {
+            return redirect()->back()->withInput()->with('error', 'Pilihan tag tidak valid. Muat ulang halaman lalu pilih tag yang tersedia.');
+        }
 
         $data = $this->collect($id) + ['updated_at' => date('Y-m-d H:i:s'), 'trashed_at' => null];
+        $uploadedThumbnail = null;
         try {
-            $thumbnail = $this->storeThumbnailUpload() ?? $this->selectedMediaThumbnail();
+            $uploadedThumbnail = $this->storeThumbnailUpload();
+            $thumbnail = $uploadedThumbnail ?? $this->selectedMediaThumbnail();
         } catch (\RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         if ($thumbnail !== null) {
             $data['thumbnail'] = $thumbnail;
         }
-        db_connect()->table($this->table)->where('id', $id)->update($data);
+        $db = db_connect();
+        $db->transBegin();
+        if (! $db->table($this->table)->where('id', $id)->update($data)) {
+            $db->transRollback();
+            $this->removeStoredThumbnail($uploadedThumbnail);
+
+            return redirect()->back()->withInput()->with('error', 'Perubahan berita tidak dapat disimpan.');
+        }
+        if (! $this->syncPostTags($id, $tagIds) || ! $db->transStatus()) {
+            $db->transRollback();
+            $this->removeStoredThumbnail($uploadedThumbnail);
+
+            return redirect()->back()->withInput()->with('error', 'Perubahan berita gagal disimpan bersama pilihan tag.');
+        }
+        $db->transCommit();
 
         (new ActivityLogModel())->record((int) session('userId'), 'content_updated', $this->route, 'Mengubah: ' . $data['title']);
 
@@ -514,6 +566,67 @@ abstract class ContentBase extends BaseController
         }
 
         return 'media/' . basename((string) $media['file_name']);
+    }
+
+    private function submittedTagIds(): array|false|null
+    {
+        if ($this->isPage() || $this->request->getPost('tag_ids_present') !== '1') {
+            return null;
+        }
+
+        $submitted = $this->request->getPost('tag_ids') ?? [];
+        if (! is_array($submitted)) {
+            return false;
+        }
+
+        $ids = [];
+        foreach ($submitted as $value) {
+            if (! is_scalar($value) || ! ctype_digit((string) $value) || (int) $value < 1) {
+                return false;
+            }
+            $ids[] = (int) $value;
+        }
+        $ids = array_values(array_unique($ids));
+
+        if ($ids !== [] && db_connect()->table('tags')->whereIn('id', $ids)->countAllResults() !== count($ids)) {
+            return false;
+        }
+
+        return $ids;
+    }
+
+    private function syncPostTags(int $postId, array|false|null $tagIds): bool
+    {
+        if ($this->isPage() || $tagIds === null) {
+            return true;
+        }
+
+        $db = db_connect();
+        if (! $db->table('post_tags')->where('post_id', $postId)->delete()) {
+            return false;
+        }
+        if ($tagIds === []) {
+            return true;
+        }
+
+        $rows = array_map(
+            static fn (int $tagId): array => ['post_id' => $postId, 'tag_id' => $tagId],
+            $tagIds
+        );
+
+        return (bool) $db->table('post_tags')->insertBatch($rows);
+    }
+
+    private function removeStoredThumbnail(?string $filename): void
+    {
+        if ($filename === null) {
+            return;
+        }
+
+        $path = rtrim(FCPATH, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . basename($filename);
+        if (is_file($path) && ! unlink($path)) {
+            log_message('warning', 'Failed to remove newly uploaded thumbnail after content save rollback.');
+        }
     }
 
     protected function uniqueSlug(string $raw, ?int $id): string

@@ -6,6 +6,8 @@ $R      = $cfg['route'];
 $edit   = $row !== null;
 $val    = static fn ($k, $d = '') => old($k, $row[$k] ?? $d);
 $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['published_at'])) : '';
+$selectedTagIds = old('tag_ids', $selectedTagIds ?? []);
+$selectedTagIds = is_array($selectedTagIds) ? array_map('intval', $selectedTagIds) : [];
 ?>
 <form action="<?= $edit ? base_url("admin/$R/{$row['id']}/update") : base_url("admin/$R/store") ?>" method="post" enctype="multipart/form-data" id="frm">
     <?= csrf_field() ?>
@@ -105,6 +107,24 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
                         <?php endforeach; ?>
                     </select>
                     <a href="<?= base_url('admin/categories') ?>" class="small mt-2">Kelola kategori</a>
+                </div>
+                <div class="card p-4 mt-3">
+                    <h6 class="fw-bold mb-1">Tag</h6>
+                    <p class="small text-muted mb-3">Pilih kata kunci yang relevan untuk berita ini.</p>
+                    <input type="hidden" name="tag_ids_present" value="1">
+                    <?php if ($tags): ?>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?php foreach ($tags as $tag): ?>
+                                <label class="form-check form-check-inline border rounded px-3 py-2 m-0">
+                                    <input class="form-check-input me-2" type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>" <?= in_array((int) $tag['id'], $selectedTagIds, true) ? 'checked' : '' ?>>
+                                    <span class="form-check-label"><?= esc($tag['name']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <p class="small text-muted mb-2">Belum ada tag yang dibuat.</p>
+                    <?php endif; ?>
+                    <a href="<?= base_url('admin/tags') ?>" class="small mt-3 align-self-start">Kelola tag</a>
                 </div>
             <?php else: ?>
                 <div class="card p-4">

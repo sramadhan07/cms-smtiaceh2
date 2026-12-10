@@ -14,6 +14,7 @@ class News extends BaseController
         $db  = db_connect();
         $now = date('Y-m-d H:i:s');
         $cat = trim((string) $this->request->getGet('kategori'));
+        $tag = trim((string) $this->request->getGet('tag'));
         $q   = trim((string) $this->request->getGet('q'));
         $hasViewCount = $db->fieldExists('view_count', 'posts');
 
@@ -24,6 +25,25 @@ class News extends BaseController
         $categorySlugs = array_column($cats, 'slug');
         if ($cat !== '' && ! in_array($cat, $categorySlugs, true)) {
             $cat = '';
+        }
+        $tags = $db->query(
+            "SELECT t.id, t.name, t.slug, COUNT(DISTINCT p.id) AS total
+             FROM tags t
+             JOIN post_tags pt ON pt.tag_id = t.id
+             JOIN posts p ON p.id = pt.post_id AND p.status = 'publish' AND p.published_at <= ?
+             GROUP BY t.id
+             ORDER BY t.name",
+            [$now]
+        )->getResultArray();
+        $tagId = null;
+        foreach ($tags as $availableTag) {
+            if ($availableTag['slug'] === $tag) {
+                $tagId = (int) $availableTag['id'];
+                break;
+            }
+        }
+        if ($tag !== '' && $tagId === null) {
+            $tag = '';
         }
 
         $buildPostsQuery = static function () use ($db, $now, $hasViewCount) {
@@ -61,10 +81,14 @@ class News extends BaseController
             ->get()
             ->getResultArray();
 
-        $buildFilteredQuery = static function () use ($buildPostsQuery, $cat, $q) {
+        $buildFilteredQuery = static function () use ($buildPostsQuery, $cat, $tagId, $q) {
             $query = $buildPostsQuery();
             if ($cat !== '') {
                 $query->where('c.slug', $cat);
+            }
+            if ($tagId !== null) {
+                $query->join('post_tags pt', 'pt.post_id = p.id')
+                    ->where('pt.tag_id', $tagId);
             }
             if ($q !== '') {
                 $query->like('p.title', $q);
@@ -73,10 +97,18 @@ class News extends BaseController
             return $query;
         };
 
-        $buildGridQuery = static function () use ($buildFilteredQuery, $featuredIds) {
+        $matchingFeaturedIds = [];
+        if ($featuredIds !== []) {
+            $matchingFeaturedIds = array_column(
+                $buildFilteredQuery()->select('p.id')->whereIn('p.id', $featuredIds)->get()->getResultArray(),
+                'id'
+            );
+        }
+
+        $buildGridQuery = static function () use ($buildFilteredQuery, $matchingFeaturedIds) {
             $query = $buildFilteredQuery();
-            if ($featuredIds !== []) {
-                $query->whereNotIn('p.id', $featuredIds);
+            if ($matchingFeaturedIds !== []) {
+                $query->whereNotIn('p.id', $matchingFeaturedIds);
             }
 
             return $query;
@@ -111,6 +143,8 @@ class News extends BaseController
             'archivePage' => $archivePage,
             'cats' => $cats,
             'cat' => $cat,
+            'tags' => $tags,
+            'tag' => $tag,
             'q' => $q,
             'featuredNews' => $featuredNews,
             'mostRead' => $mostRead,
@@ -303,6 +337,13 @@ class News extends BaseController
                 ->where('id', $post['id'])
                 ->update();
         }
+        $tags = $db->table('tags t')
+            ->select('t.name, t.slug')
+            ->join('post_tags pt', 'pt.tag_id = t.id')
+            ->where('pt.post_id', $post['id'])
+            ->orderBy('t.name')
+            ->get()
+            ->getResultArray();
 
         $related = $db->table('posts')->select('title, slug, excerpt, content, published_at, thumbnail')
             ->where('status', 'publish')->where('published_at <=', $now)->where('id !=', $post['id'])
@@ -310,7 +351,7 @@ class News extends BaseController
 
         return view('frontend/news_show', [
             'title' => $post['title'], 'desc' => mb_strimwidth(trim(preg_replace('/\s+/', ' ', $post['excerpt'] ?: strip_tags((string) $post['content']))), 0, 160, '…'),
-            'post' => $post, 'related' => $related, 'mins' => max(1, (int) ceil(str_word_count(strip_tags((string) $post['content'])) / 200)),
+            'post' => $post, 'tags' => $tags, 'related' => $related, 'mins' => max(1, (int) ceil(str_word_count(strip_tags((string) $post['content'])) / 200)),
         ]);
     }
 }
