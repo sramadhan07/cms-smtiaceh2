@@ -71,6 +71,24 @@
     });
   }
 
+  var newsFeaturedSlider = d.querySelector('.news-featured-swiper');
+  if (window.Swiper && newsFeaturedSlider && newsFeaturedSlider.querySelectorAll('.swiper-slide').length > 1) {
+    new Swiper(newsFeaturedSlider, {
+      speed: 700,
+      loop: true,
+      grabCursor: true,
+      autoplay: R ? false : { delay: 6000, disableOnInteraction: false },
+      pagination: {
+        el: d.querySelector('.news-featured-pagination'),
+        clickable: true
+      },
+      navigation: {
+        nextEl: d.querySelector('.news-featured-next'),
+        prevEl: d.querySelector('.news-featured-prev')
+      }
+    });
+  }
+
   // Navigasi halaman untuk 6 card berita
   var newsGrid = d.getElementById('newsSixGrid');
   var pager = d.getElementById('newsPager');

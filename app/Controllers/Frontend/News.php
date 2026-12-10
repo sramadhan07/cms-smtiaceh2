@@ -42,12 +42,13 @@ class News extends BaseController
             return $query;
         };
 
-        $featured = $buildPostsQuery()
+        $featuredNews = $buildPostsQuery()
             ->orderBy('p.published_at', 'DESC')
             ->orderBy('p.id', 'DESC')
-            ->limit(1)
+            ->limit(4)
             ->get()
-            ->getRowArray();
+            ->getResultArray();
+        $featuredIds = array_column($featuredNews, 'id');
 
         $popularQuery = $buildPostsQuery();
         if ($hasViewCount) {
@@ -60,10 +61,10 @@ class News extends BaseController
             ->get()
             ->getResultArray();
 
-        $buildGridQuery = static function () use ($buildPostsQuery, $featured, $cat, $q) {
+        $buildGridQuery = static function () use ($buildPostsQuery, $featuredIds, $cat, $q) {
             $query = $buildPostsQuery();
-            if ($featured !== null) {
-                $query->where('p.id !=', $featured['id']);
+            if ($featuredIds !== []) {
+                $query->whereNotIn('p.id', $featuredIds);
             }
             if ($cat !== '') {
                 $query->where('c.slug', $cat);
@@ -76,7 +77,7 @@ class News extends BaseController
         };
 
         $total = $buildGridQuery()->countAllResults();
-        $perPage = 9;
+        $perPage = 6;
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min($pages, max(1, (int) $this->request->getGet('page')));
         $rows = $buildGridQuery()
@@ -85,6 +86,8 @@ class News extends BaseController
             ->limit($perPage, ($page - 1) * $perPage)
             ->get()
             ->getResultArray();
+        $weather = $this->getWeather();
+        $prayerSchedule = $this->getPrayerSchedule();
 
         return view('frontend/news_index', [
             'title' => 'Berita & Artikel',
@@ -95,10 +98,175 @@ class News extends BaseController
             'cats' => $cats,
             'cat' => $cat,
             'q' => $q,
-            'featured' => $featured,
+            'featuredNews' => $featuredNews,
             'mostRead' => $mostRead,
             'hasViewCount' => $hasViewCount,
+            'weather' => $weather,
+            'prayerSchedule' => $prayerSchedule,
         ]);
+    }
+
+    private function getWeather(): ?array
+    {
+        $cache = service('cache');
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
+        $cacheKey = 'weather-banda-aceh-' . $now->format('Y-m-d-H');
+        $cachedWeather = $cache->get($cacheKey);
+
+        if (is_array($cachedWeather)) {
+            return $cachedWeather;
+        }
+
+        $url = 'https://api.open-meteo.com/v1/forecast?latitude=5.5483&longitude=95.3238'
+            . '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code'
+            . '&timezone=Asia%2FJakarta';
+
+        try {
+            $response = service('curlrequest', [
+                'connect_timeout' => 2,
+                'timeout' => 4,
+                'http_errors' => false,
+            ])->get($url, ['headers' => ['Accept' => 'application/json']]);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Weather request failed: {message}', ['message' => $e->getMessage()]);
+
+            return null;
+        }
+
+        if ($response->getStatusCode() !== 200) {
+            log_message('warning', 'Weather API returned HTTP {status}.', ['status' => $response->getStatusCode()]);
+
+            return null;
+        }
+
+        $payload = json_decode($response->getBody(), true);
+        $current = $payload['current'] ?? null;
+        if (
+            ! is_array($current)
+            || ! is_numeric($current['temperature_2m'] ?? null)
+            || ! is_numeric($current['weather_code'] ?? null)
+        ) {
+            log_message('warning', 'Weather API returned an invalid response for Banda Aceh.');
+
+            return null;
+        }
+
+        $weatherCode = (int) $current['weather_code'];
+        $condition = match (true) {
+            $weatherCode === 0 => 'Cerah',
+            $weatherCode <= 3 => 'Cerah berawan',
+            in_array($weatherCode, [45, 48], true) => 'Berkabut',
+            $weatherCode >= 51 && $weatherCode <= 57 => 'Gerimis',
+            $weatherCode >= 61 && $weatherCode <= 67 => 'Hujan',
+            $weatherCode >= 71 && $weatherCode <= 77 => 'Salju',
+            $weatherCode >= 80 && $weatherCode <= 82 => 'Hujan lokal',
+            in_array($weatherCode, [85, 86], true) => 'Hujan salju',
+            $weatherCode >= 95 => 'Hujan petir',
+            default => 'Kondisi cuaca',
+        };
+        $icon = match (true) {
+            $weatherCode === 0 => '☀',
+            $weatherCode <= 3 => '☁',
+            in_array($weatherCode, [45, 48], true) => '☁',
+            $weatherCode >= 95 => '⛈',
+            $weatherCode >= 51 => '☂',
+            default => '☁',
+        };
+
+        $weather = [
+            'temperature' => (int) round((float) $current['temperature_2m']),
+            'condition' => $condition,
+            'icon' => $icon,
+            'updatedAt' => is_string($current['time'] ?? null) ? substr($current['time'], 11, 5) : null,
+        ];
+
+        if (! $cache->save($cacheKey, $weather, 1800)) {
+            log_message('warning', 'Weather cache could not be saved for Banda Aceh.');
+        }
+
+        return $weather;
+    }
+
+    private function getPrayerSchedule(): ?array
+    {
+        $timezone = new \DateTimeZone('Asia/Jakarta');
+        $now = new \DateTimeImmutable('now', $timezone);
+        $cacheKey = 'prayer-times-banda-aceh-' . $now->format('Y-m-d');
+        $cache = service('cache');
+        $cachedSchedule = $cache->get($cacheKey);
+
+        if (is_array($cachedSchedule)) {
+            return $cachedSchedule;
+        }
+
+        $date = $now->format('d-m-Y');
+        $url = 'https://api.aladhan.com/v1/timings/' . $date
+            . '?latitude=5.5483&longitude=95.3238&method=20&school=0&timezonestring=Asia%2FJakarta';
+
+        try {
+            $response = service('curlrequest', [
+                'connect_timeout' => 2,
+                'timeout' => 4,
+                'http_errors' => false,
+            ])->get($url, ['headers' => ['Accept' => 'application/json']]);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Prayer schedule request failed: {message}', ['message' => $e->getMessage()]);
+
+            return null;
+        }
+
+        if ($response->getStatusCode() !== 200) {
+            log_message('warning', 'Prayer schedule API returned HTTP {status}.', ['status' => $response->getStatusCode()]);
+
+            return null;
+        }
+
+        $payload = json_decode($response->getBody(), true);
+        if (
+            ! is_array($payload)
+            || ($payload['code'] ?? null) !== 200
+            || ($payload['data']['date']['gregorian']['date'] ?? null) !== $date
+            || ! isset($payload['data']['timings'])
+            || ! is_array($payload['data']['timings'])
+        ) {
+            log_message('warning', 'Prayer schedule API returned an invalid response for {date}.', ['date' => $date]);
+
+            return null;
+        }
+
+        $apiNames = [
+            'Subuh' => 'Fajr',
+            'Dzuhur' => 'Dhuhr',
+            'Ashar' => 'Asr',
+            'Maghrib' => 'Maghrib',
+            'Isya' => 'Isha',
+        ];
+        $times = [];
+
+        foreach ($apiNames as $label => $apiName) {
+            $rawTime = $payload['data']['timings'][$apiName] ?? null;
+            if (! is_string($rawTime) || ! preg_match('/\b\d{2}:\d{2}\b/', $rawTime, $matches)) {
+                log_message('warning', 'Prayer schedule API is missing the {prayer} time for {date}.', [
+                    'prayer' => $apiName,
+                    'date' => $date,
+                ]);
+
+                return null;
+            }
+
+            $times[] = ['name' => $label, 'time' => $matches[0]];
+        }
+
+        $schedule = [
+            'date' => $now->format('Y-m-d'),
+            'times' => $times,
+        ];
+        $secondsUntilTomorrow = $now->modify('tomorrow')->setTime(0, 0)->getTimestamp() - $now->getTimestamp();
+        if (! $cache->save($cacheKey, $schedule, max(60, $secondsUntilTomorrow))) {
+            log_message('warning', 'Prayer schedule cache could not be saved for {date}.', ['date' => $date]);
+        }
+
+        return $schedule;
     }
 
     public function show(string $slug)

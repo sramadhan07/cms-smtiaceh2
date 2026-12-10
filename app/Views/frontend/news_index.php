@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 <?php
-$featured = $featured ?? null;
+$featuredNews = $featuredNews ?? [];
 $mostRead = $mostRead ?? [];
 $rows = $rows ?? [];
 $cats = $cats ?? [];
@@ -12,6 +12,8 @@ $page = $page ?? 1;
 $pages = $pages ?? 1;
 $total = $total ?? count($rows);
 $hasViewCount = $hasViewCount ?? false;
+$weather = $weather ?? null;
+$prayerSchedule = $prayerSchedule ?? null;
 
 $pageUrl = static function (int $targetPage) use ($cat, $q): string {
     $params = array_filter([
@@ -51,21 +53,39 @@ $categoryUrl = static function (string $slug) use ($q): string {
 
   <div class="news-dashboard">
     <div class="news-dashboard-feature">
-      <?php if ($featured): ?>
-      <a class="news-lead-card" href="<?= base_url('berita/' . $featured['slug']) ?>">
-        <?php if (! empty($featured['thumbnail'])): ?>
-          <img class="news-lead-image" src="<?= base_url('uploads/' . esc($featured['thumbnail'])) ?>" alt="<?= esc($featured['title']) ?>">
-        <?php else: ?>
-          <div class="news-lead-image news-lead-fallback" aria-hidden="true"><span>SMTI<br>ACEH</span></div>
-        <?php endif; ?>
-        <div class="news-lead-overlay">
-          <span class="news-lead-label">BERITA UTAMA</span>
-          <span class="news-lead-meta"><?= esc(strtoupper($featured['category'] ?? 'Berita')) ?> <i>·</i> <?= esc(tgl_id($featured['published_at'])) ?></span>
-          <h2><?= esc($featured['title']) ?></h2>
-          <p><?= esc(ringkas($featured, 145)) ?></p>
-          <span class="news-lead-link">Baca selengkapnya <b aria-hidden="true">→</b></span>
+      <?php if ($featuredNews): ?>
+      <div class="swiper news-featured-swiper" aria-label="Berita utama">
+        <div class="swiper-wrapper">
+          <?php foreach ($featuredNews as $index => $featured): ?>
+          <div class="swiper-slide">
+            <a class="news-lead-card" href="<?= base_url('berita/' . $featured['slug']) ?>">
+              <?php if (! empty($featured['thumbnail'])): ?>
+                <img class="news-lead-image" src="<?= base_url('uploads/' . esc($featured['thumbnail'])) ?>" alt="<?= esc($featured['title']) ?>">
+              <?php else: ?>
+                <div class="news-lead-image news-lead-fallback" aria-hidden="true"><span>SMTI<br>ACEH</span></div>
+              <?php endif; ?>
+              <div class="news-lead-overlay">
+                <span class="news-lead-label">BERITA UTAMA <?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
+                <span class="news-lead-meta"><?= esc(strtoupper($featured['category'] ?? 'Berita')) ?> <i>·</i> <?= esc(tgl_id($featured['published_at'])) ?></span>
+                <h2><?= esc($featured['title']) ?></h2>
+                <p><?= esc(ringkas($featured, 145)) ?></p>
+                <span class="news-lead-link">Baca selengkapnya <b aria-hidden="true">→</b></span>
+              </div>
+            </a>
+          </div>
+          <?php endforeach; ?>
         </div>
-      </a>
+      </div>
+      <?php if (count($featuredNews) > 1): ?>
+      <div class="news-featured-controls" aria-label="Navigasi berita utama">
+        <div class="swiper-pagination news-featured-pagination"></div>
+        <div class="news-featured-control-group">
+          <span><?= count($featuredNews) ?> BERITA</span>
+          <button type="button" class="news-featured-prev" aria-label="Berita utama sebelumnya">&larr;</button>
+          <button type="button" class="news-featured-next" aria-label="Berita utama berikutnya">&rarr;</button>
+        </div>
+      </div>
+      <?php endif; ?>
       <?php else: ?>
       <div class="news-lead-card news-lead-empty">
         <span class="news-lead-label">BERITA UTAMA</span>
@@ -108,14 +128,37 @@ $categoryUrl = static function (string $slug) use ($q): string {
         <section class="news-info-widget weather-widget" aria-label="Widget cuaca Banda Aceh">
           <span class="news-widget-label">CUACA LOKAL</span>
           <strong>Banda Aceh</strong>
-          <span class="news-widget-status">Data belum terhubung</span>
-          <span class="news-widget-icon" aria-hidden="true">☁</span>
+          <?php if ($weather): ?>
+            <span class="news-weather-reading"><?= esc($weather['temperature']) ?>°C</span>
+            <span class="news-widget-status"><?= esc($weather['condition']) ?><?= ! empty($weather['updatedAt']) ? ' · ' . esc($weather['updatedAt']) . ' WIB' : '' ?></span>
+          <?php else: ?>
+            <span class="news-widget-status">Data cuaca sementara tidak tersedia</span>
+          <?php endif; ?>
+          <span class="news-widget-icon" aria-hidden="true"><?= esc($weather['icon'] ?? '☁') ?></span>
+          <a class="news-weather-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Data Open-Meteo</a>
         </section>
-        <section class="news-info-widget market-widget" aria-label="Widget indeks pasar">
-          <span class="news-widget-label">PASAR</span>
-          <strong>Indeks IHSG</strong>
-          <span class="news-widget-status">Data belum terhubung</span>
-          <span class="news-widget-icon" aria-hidden="true">↗</span>
+        <section class="news-prayer-widget" aria-labelledby="prayerHeading">
+          <div class="news-prayer-heading">
+            <div>
+              <span class="news-widget-label">JADWAL SHALAT · BANDA ACEH</span>
+              <h2 id="prayerHeading">Hari ini</h2>
+            </div>
+            <span class="news-prayer-method">METODE KEMENAG RI</span>
+          </div>
+          <?php if ($prayerSchedule && ! empty($prayerSchedule['times'])): ?>
+            <p class="news-prayer-date"><?= esc(tgl_id($prayerSchedule['date'])) ?> <span>WIB</span></p>
+            <div class="news-prayer-times">
+              <?php foreach ($prayerSchedule['times'] as $prayer): ?>
+                <div class="news-prayer-time">
+                  <span><?= esc($prayer['name']) ?></span>
+                  <strong><?= esc($prayer['time']) ?></strong>
+                </div>
+              <?php endforeach; ?>
+            </div>
+            <p class="news-prayer-source">Perhitungan Kemenag RI · <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener noreferrer">sumber data</a></p>
+          <?php else: ?>
+            <p class="news-prayer-unavailable">Jadwal salat hari ini belum dapat dimuat. Silakan coba beberapa saat lagi.</p>
+          <?php endif; ?>
         </section>
       </div>
     </aside>
@@ -173,21 +216,24 @@ $categoryUrl = static function (string $slug) use ($q): string {
       <p class="news-feed-empty">Belum ada berita yang cocok dengan pilihan ini.</p>
     <?php endif; ?>
 
-    <?php if ($pages > 1): ?>
+    <?php if ($total > 0): ?>
     <nav class="news-pager" aria-label="Navigasi halaman berita">
       <?php if ($page > 1): ?>
         <a class="pager-btn" rel="prev" href="<?= esc($pageUrl($page - 1)) ?>">&larr; Sebelumnya</a>
       <?php else: ?>
         <span class="pager-btn is-disabled" aria-disabled="true">&larr; Sebelumnya</span>
       <?php endif; ?>
-      <div class="pager-pages" aria-label="Pilih halaman">
-        <?php for ($number = 1; $number <= $pages; $number++): ?>
-          <?php if ($number === $page): ?>
-            <span class="pager-num active" aria-current="page"><?= $number ?></span>
-          <?php else: ?>
-            <a class="pager-num" href="<?= esc($pageUrl($number)) ?>"><?= $number ?></a>
-          <?php endif; ?>
-        <?php endfor; ?>
+      <div class="news-pager-center">
+        <div class="pager-pages" aria-label="Pilih halaman">
+          <?php for ($number = 1; $number <= $pages; $number++): ?>
+            <?php if ($number === $page): ?>
+              <span class="pager-num active" aria-current="page"><?= $number ?></span>
+            <?php else: ?>
+              <a class="pager-num" href="<?= esc($pageUrl($number)) ?>"><?= $number ?></a>
+            <?php endif; ?>
+          <?php endfor; ?>
+        </div>
+        <span class="news-pager-status">Halaman <?= $page ?> dari <?= $pages ?></span>
       </div>
       <?php if ($page < $pages): ?>
         <a class="pager-btn" rel="next" href="<?= esc($pageUrl($page + 1)) ?>">Berikutnya &rarr;</a>

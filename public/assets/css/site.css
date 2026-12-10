@@ -1005,6 +1005,10 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   gap: 1.2rem;
   align-items: stretch;
 }
+.news-dashboard-feature { display: flex; min-width: 0; flex-direction: column; gap: .75rem; }
+.news-featured-swiper { width: 100%; overflow: hidden; border-radius: 26px; }
+.news-featured-swiper .swiper-slide { display: flex; height: auto; }
+.news-featured-swiper .news-lead-card { width: 100%; height: auto; }
 .news-lead-card {
   position: relative;
   isolation: isolate;
@@ -1104,6 +1108,33 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
 .news-lead-card:hover .news-lead-link b { transform: translateX(4px); }
 .news-lead-empty { flex-direction: column; justify-content: center; padding: 2.5rem; }
 .news-lead-empty .news-lead-label { position: static; align-self: flex-start; margin-bottom: 1.5rem; }
+.news-featured-controls { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 .1rem; }
+.news-featured-pagination.swiper-pagination {
+  position: static;
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: .25rem;
+  transform: none;
+}
+.news-featured-pagination .swiper-pagination-bullet { width: 8px; height: 8px; margin: 0 !important; background: #b6c8ce; opacity: 1; }
+.news-featured-pagination .swiper-pagination-bullet-active { width: 24px; background: #0b9389; }
+.news-featured-control-group { display: flex; align-items: center; gap: .45rem; }
+.news-featured-control-group > span { margin-right: .25rem; color: #809099; font-size: .6rem; font-weight: 900; letter-spacing: .12em; }
+.news-featured-control-group button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e0e8ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #174259;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s, transform .2s;
+}
+.news-featured-control-group button:hover { transform: translateY(-2px); border-color: #0b9389; background: #0b9389; color: #fff; }
 .news-dashboard-aside { display: flex; min-width: 0; flex-direction: column; gap: .9rem; }
 .news-most-read {
   flex: 1;
@@ -1173,11 +1204,16 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   padding: .8rem .85rem;
   border-radius: 17px;
 }
-.weather-widget { background: linear-gradient(135deg, #e5f7f2, #f3fbf9); }
-.market-widget { background: linear-gradient(135deg, #edf1ff, #f5f6ff); }
+.weather-widget {
+  min-height: 110px;
+  padding-right: 3.2rem;
+  background: linear-gradient(135deg, #e5f7f2, #f3fbf9);
+}
 .news-widget-label { margin-bottom: .3rem; color: #71858c; font-size: .54rem; font-weight: 900; letter-spacing: .13em; }
 .news-info-widget strong { position: relative; z-index: 1; color: #173f55; font-size: .77rem; }
 .news-widget-status { position: relative; z-index: 1; margin-top: .22rem; color: #84979d; font-size: .58rem; }
+.news-weather-reading { position: relative; z-index: 1; color: #173f55; font-size: 1.12rem; font-weight: 900; line-height: 1.1; }
+.news-weather-source { position: relative; z-index: 1; margin-top: .25rem; color: #52877f; font-size: .48rem; text-decoration: underline; text-underline-offset: 2px; }
 .news-widget-icon {
   position: absolute;
   right: .6rem;
@@ -1187,7 +1223,46 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   font-weight: 800;
   line-height: 1;
 }
-.market-widget .news-widget-icon { color: rgba(60, 98, 160, .17); }
+.news-prayer-widget {
+  padding: .9rem;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 17px;
+  background: linear-gradient(140deg, #123d56, #145d68);
+  color: #fff;
+  box-shadow: 0 12px 25px -20px rgba(13, 61, 82, .7);
+}
+.news-prayer-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: .45rem; }
+.news-prayer-heading .news-widget-label { display: block; color: #9ce8d7; }
+.news-prayer-heading h2 { margin: .15rem 0 0; color: #fff; font-size: .91rem; font-weight: 800; }
+.news-prayer-method {
+  flex: 0 0 auto;
+  padding: .25rem .4rem;
+  border: 1px solid rgba(177, 243, 223, .23);
+  border-radius: 99px;
+  color: #b1f3df;
+  font-size: .45rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+}
+.news-prayer-date { margin: .48rem 0 .55rem; color: #d1e5e9; font-size: .59rem; }
+.news-prayer-date span { color: #9ce8d7; font-weight: 800; }
+.news-prayer-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; }
+.news-prayer-time {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .28rem;
+  padding: .42rem .18rem;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .07);
+  text-align: center;
+}
+.news-prayer-time span { color: #b8cbd1; font-size: .49rem; }
+.news-prayer-time strong { color: #fff; font-size: .68rem; font-weight: 900; }
+.news-prayer-source { margin: .55rem 0 0; color: #a9c5cc; font-size: .48rem; }
+.news-prayer-source a { color: #b1f3df; text-decoration: underline; text-underline-offset: 2px; }
+.news-prayer-unavailable { margin: .7rem 0 .15rem; color: #d1e5e9; font-size: .68rem; line-height: 1.5; }
 .news-feed { padding-top: 3.1rem; scroll-margin-top: 6rem; }
 .news-feed-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.15rem; }
 .news-feed-heading h2 { margin: .32rem 0 0; color: #15354b; font: 700 1.75rem/1.2 'Playfair Display', Georgia, serif; }
@@ -1297,6 +1372,22 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   color: #7d8c95;
   text-align: center;
 }
+.news-pager {
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: 1.5rem;
+  padding: .85rem;
+  border-color: #e2eaed;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff, #f8fbfc);
+}
+.news-pager-center { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: .4rem; }
+.news-pager .pager-pages { gap: .3rem; order: initial; flex-basis: auto; }
+.news-pager .pager-btn, .news-pager .pager-num { min-width: 40px; min-height: 40px; border-radius: 12px; }
+.news-pager .pager-btn { padding-right: .85rem; padding-left: .85rem; background: #fff; }
+.news-pager .pager-num { padding-right: .7rem; padding-left: .7rem; }
+.news-pager .pager-num.active { background: linear-gradient(135deg, #123d56, #0b9389); }
+.news-pager-status { color: #83929a; font-size: .64rem; font-weight: 700; }
 
 @media (max-width: 1024px) {
   .news-hub { padding-right: 4vw; padding-left: 4vw; }
@@ -1311,8 +1402,8 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   .news-hub-search { width: 100%; }
   .news-dashboard { grid-template-columns: minmax(0, 1fr); }
   .news-lead-card { min-height: 460px; }
-  .news-dashboard-aside { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(230px, .9fr); align-items: stretch; }
-  .news-info-widgets { grid-template-columns: 1fr; }
+  .news-dashboard-aside { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .news-info-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .news-most-read-list li > a { min-height: 52px; }
 }
 @media (max-width: 600px) {
@@ -1327,7 +1418,7 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   .news-lead-overlay p { font-size: .78rem; }
   .news-dashboard-aside { grid-template-columns: minmax(0, 1fr); }
   .news-most-read { padding: 1rem 1.1rem .6rem; }
-  .news-info-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .news-info-widgets { grid-template-columns: minmax(0, 1fr); }
   .news-feed { padding-top: 2.4rem; }
   .news-feed-heading h2 { font-size: 1.55rem; }
   .news-feed-grid { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
@@ -1338,9 +1429,9 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   .news-feed-card-body p { display: none; }
   .news-feed-meta { font-size: .52rem; letter-spacing: .05em; }
   .news-feed-announcement { left: .4rem; bottom: .4rem; padding: .25rem .4rem; font-size: .5rem; }
-  .news-pager { gap: .4rem; padding: .65rem; }
-  .pager-btn { flex: 1 1 calc(50% - .4rem); }
-  .pager-pages { order: 3; flex-basis: 100%; }
+  .news-pager { justify-content: center; gap: .4rem; padding: .65rem; }
+  .news-pager .pager-btn { flex: 1 1 38%; }
+  .news-pager-center { order: 3; flex-basis: 100%; }
   .tb small { font-size: .6rem; }
   .tb-ic { width: 44px; }
 }
