@@ -8,7 +8,7 @@ $slides = $sliders ?? [
     't1' => 'Mencetak Generasi',
     't2' => 'Unggul Industri',
     'desc' => 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknologi industri, karakter profesional, dan pengalaman praktik nyata untuk siap bersaing di dunia kerja global.',
-    'b1_t' => 'Jelajahi Program', 'b1_u' => '#program',
+    'b1_t' => 'Jelajahi Keahlian', 'b1_u' => '#keahlian',
     'b2_t' => 'Baca Berita', 'b2_u' => base_url('berita'),
     'img' => 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1920&q=80'
   ],
@@ -23,21 +23,21 @@ $slides = $sliders ?? [
   ]
 ];
 
-$programs = $programs ?? [
+$keahlian = $keahlian ?? [
   [
     'code' => 'TKI-01',
     'title' => 'Teknik Kimia Industri',
     'desc' => 'Pengendalian proses produksi pabrik, operasi unit kimia, utilitas, dan pengolahan limbah industri.',
     'img' => 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-kimia-industri'),
+    'url' => base_url('keahlian/teknik-kimia-industri'),
     'tone' => 'blue'
   ],
   [
-    'code' => 'TOI-02',
-    'title' => 'Teknik Otomasi Industri',
-    'desc' => 'Perancangan sistem kontrol PLC, robotika industri, pneumatik-hidrolik, instrumentasi, dan sensor pintar.',
-    'img' => 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-otomasi-industri'),
+    'code' => 'APL-02',
+    'title' => 'Analisis Pengujian Laboratorium',
+    'desc' => 'Pembelajaran analisis sampel, teknik pengujian, pengendalian mutu, dan penerapan prosedur keselamatan kerja laboratorium.',
+    'img' => 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1000&q=80',
+    'url' => base_url('keahlian/analisis-pengujian-laboratorium'),
     'tone' => 'green'
   ],
   [
@@ -45,7 +45,7 @@ $programs = $programs ?? [
     'title' => 'Teknik Mekanik Industri',
     'desc' => 'Perawatan mesin manufaktur, fabrikasi logam presisi, pengelasan, dan manajemen keandalan aset industri.',
     'img' => 'https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-mekanik-industri'),
+    'url' => base_url('keahlian/teknik-mekanik-industri'),
     'tone' => 'navy'
   ]
 ];
@@ -109,11 +109,11 @@ $newsPageUrl = static fn (int $page): string => base_url() . '?news_page=' . $pa
   </div>
 </section>
 
-<section class="sec" id="program">
-  <span class="tag rv">Program Keahlian</span>
+<section class="sec" id="keahlian">
+  <span class="tag rv">Keahlian</span>
   <h2 class="rv">Keahlian masa depan, dirancang bersama <span class="brand-grad">industri</span>.</h2>
   <div class="prog-grid">
-    <?php foreach ($programs as $idx => $p): ?>
+    <?php foreach ($keahlian as $idx => $p): ?>
     <article class="prog-card tone-<?= esc($p['tone'] ?? 'blue') ?> rv" style="--d:<?= number_format($idx * 0.12, 2) ?>s">
       <div>
         <div class="prog-inset">

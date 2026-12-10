@@ -113,4 +113,5 @@ $routes->get('galeri/(:segment)', 'Frontend\Gallery::show/$1');
 $routes->get('struktur-organisasi', 'Frontend\StaffDirectory::organization');
 $routes->get('guru-wali-kelas', 'Frontend\StaffDirectory::teachers');
 $routes->get('staf-tata-usaha', 'Frontend\StaffDirectory::administrativeStaff');
+$routes->get('keahlian/(:segment)', 'Frontend\Keahlian::show/$1');
 $routes->get('(:segment)', 'Frontend\Page::show/$1'); // halaman dinamis dari CMS

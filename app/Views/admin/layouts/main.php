@@ -35,8 +35,6 @@ $M = [
             ['Kepala Sekolah & KTU', 'admin/sdm/kepala-ktu', 'school_profile.view'],
             ['Guru & Wali Kelas', 'admin/sdm/guru-wali-kelas', 'school_profile.view'],
             ['Staf Tata Usaha', 'admin/sdm/staf-tata-usaha', 'school_profile.view']]],
-        ['Akademik & Kesiswaan', 'mortarboard', null, 'achievements.view', [
-            $S('Program / Jurusan', 'program-jurusan', 'achievements.view'), $S('Ekstrakurikuler', 'ekstrakurikuler', 'achievements.view'), $S('Prestasi Sekolah', 'prestasi-sekolah', 'achievements.view')]],
         ['Agenda & Unduhan', 'calendar-event', null, 'events.view', [
             $S('Kalender Akademik', 'kalender-akademik', 'events.view'), $S('Pusat Unduhan', 'pusat-unduhan', 'events.view')]],
         ['Info PPDB', 'megaphone', null, 'services.view', [
