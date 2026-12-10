@@ -7,6 +7,17 @@
         <form action="<?= $isEdit ? base_url('admin/navigation/' . (int) $item['id'] . '/update') : base_url('admin/navigation/store') ?>" method="post">
             <?= csrf_field() ?>
             <div class="mb-3">
+                <label for="menuParent" class="form-label">Menu induk</label>
+                <?php $parentId = (string) old('parent_id', $item['parent_id'] ?? '0'); ?>
+                <select id="menuParent" name="parent_id" class="form-select">
+                    <option value="0" <?= $parentId === '0' || $parentId === '' ? 'selected' : '' ?>>Menu utama (tanpa induk)</option>
+                    <?php foreach ($parentOptions as $parent): ?>
+                        <option value="<?= (int) $parent['id'] ?>" <?= $parentId === (string) $parent['id'] ? 'selected' : '' ?>>Submenu dari <?= esc($parent['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="form-text">Pilih menu induk untuk menampilkan tautan ini sebagai submenu. Maksimal satu tingkat submenu.</div>
+            </div>
+            <div class="mb-3">
                 <label for="menuLabel" class="form-label">Teks menu</label>
                 <input id="menuLabel" name="label" class="form-control" maxlength="100" value="<?= esc(old('label', $item['label'] ?? '')) ?>" required>
             </div>

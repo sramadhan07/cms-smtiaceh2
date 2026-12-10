@@ -88,6 +88,7 @@ main, header, footer, section { position: relative; z-index: 2; }
   scrollbar-color: rgba(0, 102, 178, .35) transparent;
   scrollbar-width: thin;
 }
+.nav-center.nav-dropdown-open { overflow: visible; }
 .nav-center::-webkit-scrollbar { height: 4px; }
 .nav-center::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(0, 102, 178, .35); }
 .logo { display: flex; align-items: center; gap: .75rem; font-weight: 800; color: var(--kmp-navy); }
@@ -109,13 +110,57 @@ main, header, footer, section { position: relative; z-index: 2; }
   background: rgba(0, 51, 102, .045); border: 1px solid rgba(0, 102, 178, .14); border-radius: 99px;
 }
 #navMenu li { list-style: none; }
-#navMenu a {
+#navMenu > li > a,
+#navMenu > li > button.nav-dropdown-toggle {
   position: relative; z-index: 1; display: block; padding: .58rem 1.3rem; border-radius: 99px;
   font-size: .9rem; font-weight: 700; color: var(--mut); white-space: nowrap;
   transition: color .3s, background .3s;
 }
-body:not(.js) #navMenu a:hover { background: var(--sky); color: var(--blue); }
-body:not(.js) #navMenu a.active { background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); color: #fff; }
+body:not(.js) #navMenu > li > a:hover,
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle:hover { background: var(--sky); color: var(--blue); }
+body:not(.js) #navMenu > li > a.active,
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle.active { background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); color: #fff; }
+#navMenu > li > button.nav-dropdown-toggle {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+#navMenu .nav-dropdown { position: relative; }
+#navMenu .nav-dropdown-toggle span { margin-left: .25rem; font-size: .78em; }
+#navMenu .nav-dropdown-panel {
+  position: absolute;
+  top: calc(100% + .45rem);
+  left: 0;
+  z-index: 60;
+  display: none;
+  width: max-content;
+  min-width: 270px;
+  max-width: min(360px, 85vw);
+  margin: 0;
+  padding: .55rem;
+  border: 1px solid rgba(0, 102, 178, .14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .98);
+  box-shadow: 0 18px 42px rgba(0, 51, 102, .16);
+}
+#navMenu .nav-dropdown:hover .nav-dropdown-panel,
+#navMenu .nav-dropdown:focus-within .nav-dropdown-panel,
+#navMenu .nav-dropdown.open .nav-dropdown-panel { display: grid; gap: .2rem; }
+#navMenu .nav-dropdown-panel a {
+  position: static;
+  z-index: auto;
+  padding: .7rem .85rem;
+  border-radius: 10px;
+  color: var(--mut);
+  font-size: .83rem;
+}
+#navMenu .nav-dropdown-panel a:hover,
+#navMenu .nav-dropdown-panel a:focus-visible,
+#navMenu .nav-dropdown-panel a.active {
+  background: var(--sky);
+  color: var(--kmp-navy);
+}
 .nav-pill-indicator {
   position: absolute; z-index: 0; top: .32rem; bottom: .32rem; left: 0; width: 0; border-radius: 99px; pointer-events: none;
   background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); opacity: 0;
@@ -126,7 +171,8 @@ body:not(.js) #navMenu a.active { background: linear-gradient(135deg, var(--kmp-
   background: linear-gradient(135deg, var(--green), var(--emerald));
   box-shadow: 0 8px 20px -6px rgba(16, 185, 129, .6);
 }
-.js #navMenu a.lit { color: #fff; }
+.js #navMenu > li > a.lit,
+.js #navMenu > li > button.nav-dropdown-toggle.lit { color: #fff; }
 
 /* ---------- TOMBOL SPMB (animasi) ---------- */
 .nav-right { justify-self: end; display: flex; align-items: center; gap: .8rem; }

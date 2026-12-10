@@ -10,18 +10,47 @@ class Navigation extends BaseController
 {
     public function index()
     {
-        $items = db_connect()->table('navigation_items')
-            ->orderBy('sort_order')
-            ->orderBy('id')
+        $rows = db_connect()->table('navigation_items n')
+            ->select('n.*, p.label AS parent_label')
+            ->join('navigation_items p', 'p.id = n.parent_id', 'left')
+            ->orderBy('n.sort_order')
+            ->orderBy('n.id')
             ->get()
             ->getResultArray();
+        $items = [];
+        foreach ($rows as $row) {
+            if ($row['parent_id'] === null) {
+                $row['children'] = [];
+                $items[(int) $row['id']] = $row;
+            }
+        }
+        foreach ($rows as $row) {
+            if ($row['parent_id'] !== null) {
+                $parentId = (int) $row['parent_id'];
+                if (isset($items[$parentId])) {
+                    $items[$parentId]['children'][] = $row;
+                } else {
+                    $row['children'] = [];
+                    $items[(int) $row['id']] = $row;
+                }
+            }
+        }
+        $items = array_values($items);
 
-        return view('admin/appearance/navigation', ['title' => 'Menu Navigasi', 'items' => $items]);
+        return view('admin/appearance/navigation', [
+            'title' => 'Menu Navigasi',
+            'items' => $items,
+            'configured' => $items !== [],
+        ]);
     }
 
     public function create()
     {
-        return view('admin/appearance/navigation_form', ['title' => 'Tambah Tautan Menu', 'item' => null]);
+        return view('admin/appearance/navigation_form', [
+            'title' => 'Tambah Menu',
+            'item' => null,
+            'parentOptions' => $this->parentOptions(),
+        ]);
     }
 
     public function edit(int $id)
@@ -31,7 +60,11 @@ class Navigation extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return view('admin/appearance/navigation_form', ['title' => 'Ubah Tautan Menu', 'item' => $item]);
+        return view('admin/appearance/navigation_form', [
+            'title' => 'Ubah Menu',
+            'item' => $item,
+            'parentOptions' => $this->parentOptions($id),
+        ]);
     }
 
     public function store()
@@ -61,7 +94,7 @@ class Navigation extends BaseController
         if (! $item) {
             throw PageNotFoundException::forPageNotFound();
         }
-        if (! $this->validateItem()) {
+        if (! $this->validateItem($id)) {
             return redirect()->back()->withInput()->with('error', $this->validationMessage());
         }
         if (! $this->publishAllowed()) {
@@ -86,20 +119,36 @@ class Navigation extends BaseController
         if (! $item) {
             return redirect()->to('/admin/navigation')->with('error', 'Tautan menu tidak ditemukan.');
         }
-        if (! $db->table('navigation_items')->where('id', $id)->delete()) {
+        $children = $db->table('navigation_items')->where('parent_id', $id)->countAllResults();
+        $db->transBegin();
+        if ($children > 0 && ! $db->table('navigation_items')->where('parent_id', $id)->delete()) {
+            $db->transRollback();
+
+            return redirect()->back()->with('error', 'Submenu tidak dapat dihapus.');
+        }
+        if (! $db->table('navigation_items')->where('id', $id)->delete() || ! $db->transStatus()) {
+            $db->transRollback();
+
             return redirect()->back()->with('error', 'Tautan menu tidak dapat dihapus.');
         }
+        $db->transCommit();
 
-        (new ActivityLogModel())->record((int) session('userId'), 'navigation_item_deleted', 'navigation', 'Menghapus menu: ' . $item['label']);
+        (new ActivityLogModel())->record(
+            (int) session('userId'),
+            'navigation_item_deleted',
+            'navigation',
+            'Menghapus menu: ' . $item['label'] . ($children > 0 ? ' beserta ' . $children . ' submenu' : '')
+        );
 
         return redirect()->to('/admin/navigation')->with('success', 'Tautan menu berhasil dihapus.');
     }
 
-    private function validateItem(): bool
+    private function validateItem(?int $id = null): bool
     {
         if (! $this->validate([
             'label' => 'required|max_length[100]',
             'url' => 'required|max_length[500]',
+            'parent_id' => 'permit_empty|integer|greater_than_equal_to[0]',
             'sort_order' => 'permit_empty|integer|greater_than_equal_to[0]',
             'status' => 'required|in_list[draft,publish]',
         ])) {
@@ -113,7 +162,39 @@ class Navigation extends BaseController
             return false;
         }
 
+        $parentId = (int) $this->request->getPost('parent_id');
+        if ($parentId > 0) {
+            $parent = db_connect()->table('navigation_items')
+                ->where('id', $parentId)
+                ->where('parent_id', null)
+                ->get()
+                ->getRowArray();
+            if (! $parent || $parentId === $id) {
+                $this->validator->setError('parent_id', 'Pilih menu induk tingkat atas yang tersedia.');
+
+                return false;
+            }
+            if ($id !== null && db_connect()->table('navigation_items')->where('parent_id', $id)->countAllResults() > 0) {
+                $this->validator->setError('parent_id', 'Menu yang memiliki submenu tidak dapat dijadikan submenu lain.');
+
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    private function parentOptions(?int $excludeId = null): array
+    {
+        $query = db_connect()->table('navigation_items')
+            ->where('parent_id', null)
+            ->orderBy('sort_order')
+            ->orderBy('label');
+        if ($excludeId !== null) {
+            $query->where('id !=', $excludeId);
+        }
+
+        return $query->get()->getResultArray();
     }
 
     private function isSafeUrl(string $url): bool
@@ -121,7 +202,7 @@ class Navigation extends BaseController
         if ($url === '' || preg_match('/[\x00-\x20\'"<>\\\\()]/', $url)) {
             return false;
         }
-        if (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url) || preg_match('/^#[A-Za-z0-9_-]+$/', $url)) {
+        if (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url) || preg_match('/^#(?:[A-Za-z0-9_-]+)?$/', $url)) {
             return true;
         }
 
@@ -144,6 +225,7 @@ class Navigation extends BaseController
         return [
             'label' => trim((string) $this->request->getPost('label')),
             'url' => trim((string) $this->request->getPost('url')),
+            'parent_id' => (int) $this->request->getPost('parent_id') > 0 ? (int) $this->request->getPost('parent_id') : null,
             'target_blank' => $this->request->getPost('target_blank') === '1' ? 1 : 0,
             'sort_order' => max(0, (int) $this->request->getPost('sort_order')),
             'status' => (string) $this->request->getPost('status'),

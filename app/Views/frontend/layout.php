@@ -32,28 +32,74 @@ $logoImageUrl = $identity['logo_image_url'] === ''
     : (str_starts_with($identity['logo_image_url'], '/') ? base_url(ltrim($identity['logo_image_url'], '/')) : $identity['logo_image_url']);
 
 $navLinks = [];
+$navigationGroups = [];
+$hasConfiguredNavigation = false;
+$resolveNavigationUrl = static function (string $url): ?string {
+    if (preg_match('#^https://#i', $url) || preg_match('/^#(?:[A-Za-z0-9_-]+)?$/', $url)) {
+        return $url;
+    }
+    if (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url)) {
+        return base_url(ltrim($url, '/'));
+    }
+
+    return null;
+};
 try {
     $db = db_connect();
     $hasConfiguredNavigation = false;
     if ($db->tableExists('navigation_items')) {
         $hasConfiguredNavigation = $db->table('navigation_items')->select('id')->limit(1)->get()->getRowArray() !== null;
-        $customLinks = $db->table('navigation_items')->where('status', 'publish')
-            ->orderBy('sort_order')->orderBy('id')->limit(8)->get()->getResultArray();
-        foreach ($customLinks as $link) {
-            $url = trim((string) $link['url']);
-            if (preg_match('#^https://#i', $url) || preg_match('/^#[A-Za-z0-9_-]+$/', $url)) {
-                $href = $url;
-            } elseif (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url)) {
-                $href = base_url(ltrim($url, '/'));
-            } else {
-                continue;
+        if ($hasConfiguredNavigation) {
+            $fields = $db->getFieldNames('navigation_items');
+            $hasParentColumn = in_array('parent_id', $fields, true);
+            $customLinks = $db->table('navigation_items')
+                ->where('status', 'publish')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->getResultArray();
+            $itemsById = [];
+            foreach ($customLinks as $link) {
+                if ($hasParentColumn && $link['parent_id'] !== null) {
+                    continue;
+                }
+                $href = $resolveNavigationUrl(trim((string) $link['url']));
+                if ($href === null) {
+                    continue;
+                }
+                $itemsById[(int) $link['id']] = [
+                    'title' => $link['label'],
+                    'href' => $href,
+                    'target_blank' => (int) $link['target_blank'] === 1,
+                    'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    'children' => [],
+                ];
             }
-            $navLinks[] = [
-                'title' => $link['label'],
-                'href' => $href,
-                'target_blank' => (int) $link['target_blank'] === 1,
-                'path' => str_starts_with($url, '/') ? trim((string) parse_url($url, PHP_URL_PATH), '/') : '',
-            ];
+            if ($hasParentColumn) {
+                foreach ($customLinks as $link) {
+                    $parentId = (int) ($link['parent_id'] ?? 0);
+                    if ($parentId === 0 || ! isset($itemsById[$parentId])) {
+                        continue;
+                    }
+                    $href = $resolveNavigationUrl(trim((string) $link['url']));
+                    if ($href === null) {
+                        continue;
+                    }
+                    $itemsById[$parentId]['children'][] = [
+                        'title' => $link['label'],
+                        'href' => $href,
+                        'target_blank' => (int) $link['target_blank'] === 1,
+                        'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    ];
+                }
+            }
+            foreach ($itemsById as $item) {
+                if ($item['children'] !== []) {
+                    $navigationGroups[] = $item;
+                } else {
+                    $navLinks[] = $item;
+                }
+            }
         }
     }
     if (! $hasConfiguredNavigation && $db->tableExists('pages')) {
@@ -67,6 +113,27 @@ try {
                 'path' => trim($page['slug'], '/'),
             ];
         }
+    }
+    if (! $hasConfiguredNavigation) {
+        $navigationGroups = [
+            [
+                'title' => 'Profil Sekolah',
+                'children' => [
+                    ['title' => 'Visi, Misi & Tujuan', 'href' => base_url('visi-misi-tujuan'), 'target_blank' => false, 'path' => 'visi-misi-tujuan'],
+                    ['title' => 'Sejarah & Tugas Fungsi', 'href' => base_url('sejarah-tugas-fungsi'), 'target_blank' => false, 'path' => 'sejarah-tugas-fungsi'],
+                    ['title' => 'Struktur Organisasi & Profil Pimpinan', 'href' => base_url('struktur-organisasi'), 'target_blank' => false, 'path' => 'struktur-organisasi'],
+                    ['title' => 'Akreditasi & Prestasi Sekolah', 'href' => base_url('akreditasi-prestasi-sekolah'), 'target_blank' => false, 'path' => 'akreditasi-prestasi-sekolah'],
+                ],
+            ],
+            [
+                'title' => 'Program Keahlian',
+                'children' => [
+                    ['title' => 'Teknik Kimia Industri', 'href' => base_url('keahlian/teknik-kimia-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-kimia-industri'],
+                    ['title' => 'Analisis Pengujian Laboratorium', 'href' => base_url('keahlian/analisis-pengujian-laboratorium'), 'target_blank' => false, 'path' => 'keahlian/analisis-pengujian-laboratorium'],
+                    ['title' => 'Teknik Mekanik Industri', 'href' => base_url('keahlian/teknik-mekanik-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-mekanik-industri'],
+                ],
+            ],
+        ];
     }
 } catch (\Throwable $e) {
     log_message('warning', 'Public navigation links could not be loaded: {0}', [$e->getMessage()]);
@@ -90,7 +157,17 @@ $isNews = str_starts_with($currentUri, 'berita');
 $isPpid = $currentUri === 'ppid';
 $isSpmb = $currentUri === 'spmb';
 $isGallery = str_starts_with($currentUri, 'galeri');
-$isStaff = in_array($currentUri, ['struktur-organisasi', 'guru-wali-kelas', 'staf-tata-usaha'], true);
+$isNavigationPathActive = static fn (string $path): bool => $path !== ''
+    && ($currentUri === $path || str_starts_with($currentUri, $path . '/'));
+$isNavigationGroupActive = static function (array $group) use ($isNavigationPathActive): bool {
+    foreach ($group['children'] as $child) {
+        if ($isNavigationPathActive($child['path'])) {
+            return true;
+        }
+    }
+
+    return false;
+};
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
@@ -131,7 +208,17 @@ $isStaff = in_array($currentUri, ['struktur-organisasi', 'guru-wali-kelas', 'sta
         <li><a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
       <?php endforeach; ?>
       <li><a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>">Berita</a></li>
-      <li><a href="<?= base_url('struktur-organisasi') ?>" class="<?= $isStaff ? 'active' : '' ?>">Profil SDM</a></li>
+      <?php foreach ($navigationGroups as $groupIndex => $group): ?>
+      <?php $groupId = 'navigationSubmenu' . $groupIndex; ?>
+      <li class="nav-dropdown">
+        <button type="button" class="nav-dropdown-toggle<?= $isNavigationGroupActive($group) ? ' active' : '' ?>" aria-expanded="false" aria-controls="<?= esc($groupId) ?>"><?= esc($group['title']) ?> <span aria-hidden="true">⌄</span></button>
+        <ul class="nav-dropdown-panel" id="<?= esc($groupId) ?>" aria-label="<?= esc('Submenu ' . $group['title']) ?>">
+          <?php foreach ($group['children'] as $child): ?>
+            <li><a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
+          <?php endforeach; ?>
+        </ul>
+      </li>
+      <?php endforeach; ?>
       <li><a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>">PPID</a></li>
     </ul>
   </div>
@@ -181,7 +268,16 @@ $isStaff = in_array($currentUri, ['struktur-organisasi', 'guru-wali-kelas', 'sta
       <?php endforeach; ?>
       <a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>"><span class="si"><?= $svg('news') ?></span>Berita<?= $svg('arrow', 'go') ?></a>
       <a href="<?= base_url('galeri') ?>" class="<?= $isGallery ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span>Galeri Kegiatan<?= $svg('arrow', 'go') ?></a>
-      <a href="<?= base_url('struktur-organisasi') ?>" class="<?= $isStaff ? 'active' : '' ?>"><span class="si"><?= $svg('info') ?></span>Profil SDM<?= $svg('arrow', 'go') ?></a>
+      <?php foreach ($navigationGroups as $group): ?>
+        <details class="sheet-group" <?= $isNavigationGroupActive($group) ? 'open' : '' ?>>
+          <summary><span class="si"><?= $svg($group['title'] === 'Profil Sekolah' ? 'info' : ($group['title'] === 'Program Keahlian' ? 'spmb' : 'doc')) ?></span><?= esc($group['title']) ?><span class="sheet-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="sheet-submenu">
+            <?php foreach ($group['children'] as $child): ?>
+              <a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a>
+            <?php endforeach; ?>
+          </div>
+        </details>
+      <?php endforeach; ?>
       <a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>"><span class="si"><?= $svg('info') ?></span>Layanan PPID<?= $svg('arrow', 'go') ?></a>
     </div>
     <a href="<?= base_url('spmb') ?>" class="btn-nav-spmb sheet-cta"><span class="dot"></span><span class="lbl">Daftar SPMB Sekarang</span><?= $svg('arrow', 'ar') ?></a>
