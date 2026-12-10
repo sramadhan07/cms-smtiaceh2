@@ -78,10 +78,6 @@
       loop: true,
       grabCursor: true,
       autoplay: R ? false : { delay: 6000, disableOnInteraction: false },
-      pagination: {
-        el: d.querySelector('.news-featured-pagination'),
-        clickable: true
-      },
       navigation: {
         nextEl: d.querySelector('.news-featured-next'),
         prevEl: d.querySelector('.news-featured-prev')

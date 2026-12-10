@@ -36,6 +36,9 @@ abstract class ContentBase extends BaseController
         $db->table($t)->where('status', 'trash')->where('trashed_at <', date('Y-m-d H:i:s', strtotime('-30 days')))->delete();
 
         $status = (string) ($this->request->getGet('status') ?: 'all');
+        if (! in_array($status, ['all', 'publish', 'draft', 'review', 'trash'], true)) {
+            $status = 'all';
+        }
         $q      = trim((string) $this->request->getGet('q'));
 
         $m = (new Model())->setTable($t);
@@ -58,7 +61,235 @@ abstract class ContentBase extends BaseController
             'counts' => array_column($db->query("SELECT status s, COUNT(*) c FROM $t GROUP BY status")->getResultArray(), 'c', 's'),
             'status' => $status,
             'q'      => $q,
+            'categories' => $this->isPage() ? [] : $db->table('categories')->orderBy('name')->get()->getResultArray(),
         ]);
+    }
+
+    public function quickUpdate(int $id)
+    {
+        $db = db_connect();
+        $row = $db->table($this->table)->where('id', $id)->where('status !=', 'trash')->get()->getRowArray();
+        if (! $row) {
+            return redirect()->to('/admin/' . $this->route)->with('error', 'Konten tidak ditemukan.');
+        }
+
+        $title = trim((string) $this->request->getPost('title'));
+        if ($title === '' || mb_strlen($title) > 200) {
+            return redirect()->back()->withInput()->with('error', 'Judul wajib diisi dan maksimal 200 karakter.');
+        }
+
+        $status = (string) $this->request->getPost('status');
+        if (! in_array($status, ['draft', 'review', 'publish'], true)) {
+            return redirect()->back()->with('error', 'Status konten tidak valid.');
+        }
+        if ($status === 'publish' && ! can($this->route . '.publish') && $row['status'] !== 'publish') {
+            return redirect()->back()->with('error', 'Anda tidak memiliki izin untuk menerbitkan konten.');
+        }
+
+        $publishedAt = $this->parsePublishedAt((string) $this->request->getPost('published_at'));
+        if ($publishedAt === false) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal publikasi tidak valid.');
+        }
+        if ($status === 'publish' && $publishedAt === null) {
+            $publishedAt = date('Y-m-d H:i:s');
+        }
+
+        $data = [
+            'title' => $title,
+            'slug' => $this->uniqueSlug((string) $this->request->getPost('slug') ?: $title, $id),
+            'status' => $status,
+            'published_at' => $publishedAt,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        if (! $this->isPage()) {
+            $categoryId = (int) $this->request->getPost('category_id');
+            if ($categoryId > 0 && $db->table('categories')->where('id', $categoryId)->countAllResults() === 0) {
+                return redirect()->back()->withInput()->with('error', 'Kategori yang dipilih tidak tersedia.');
+            }
+            $data['category_id'] = $categoryId > 0 ? $categoryId : null;
+        }
+
+        $db->table($this->table)->where('id', $id)->update($data);
+        (new ActivityLogModel())->record((int) session('userId'), 'content_quick_updated', $this->route, 'Quick Edit: ' . $title);
+
+        return redirect()->back()->with('success', 'Konten berhasil diperbarui.');
+    }
+
+    public function autosave(int $id)
+    {
+        $db = db_connect();
+        $row = $db->table($this->table)->where('id', $id)->where('status !=', 'trash')->get()->getRowArray();
+        if (! $row) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'message' => 'Konten tidak ditemukan.']);
+        }
+
+        $title = trim((string) $this->request->getPost('title'));
+        if ($title === '' || mb_strlen($title) > 200) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'message' => 'Isi judul sebelum auto-save.']);
+        }
+
+        $snapshot = [
+            'title' => $title,
+            'slug' => trim((string) $this->request->getPost('slug')),
+            'content' => strip_tags((string) $this->request->getPost('content'), self::ALLOWED_TAGS),
+        ];
+        $autosaveData = [
+            'title' => $title,
+            'slug' => $this->uniqueSlug($snapshot['slug'] !== '' ? $snapshot['slug'] : $title, $id),
+            'content' => $snapshot['content'],
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $snapshot['slug'] = $autosaveData['slug'];
+        if (! $this->isPage()) {
+            $snapshot['excerpt'] = trim((string) $this->request->getPost('excerpt'));
+            $snapshot['category_id'] = max(0, (int) $this->request->getPost('category_id'));
+            if ($snapshot['category_id'] > 0 && $db->table('categories')->where('id', $snapshot['category_id'])->countAllResults() === 0) {
+                return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'message' => 'Kategori tidak tersedia; auto-save dibatalkan.']);
+            }
+            $autosaveData['excerpt'] = $snapshot['excerpt'];
+            $autosaveData['category_id'] = $snapshot['category_id'] > 0 ? $snapshot['category_id'] : null;
+        }
+
+        if ($row['status'] !== 'publish') {
+            $db->table($this->table)->where('id', $id)->update($autosaveData);
+        }
+
+        $revisions = $db->table('content_revisions');
+        $revisions->insert([
+            'content_type' => $this->table,
+            'content_id' => $id,
+            'user_id' => (int) session('userId'),
+            'snapshot' => json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $revisionIds = array_column(
+            $db->table('content_revisions')
+                ->select('id')
+                ->where('content_type', $this->table)
+                ->where('content_id', $id)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getResultArray(),
+            'id'
+        );
+        $oldRevisionIds = array_slice($revisionIds, 5);
+        if ($oldRevisionIds !== []) {
+            $db->table('content_revisions')->whereIn('id', $oldRevisionIds)->delete();
+        }
+
+        $message = $row['status'] === 'publish'
+            ? 'Revisi tersimpan otomatis; konten terbit tidak diubah.'
+            : 'Draf tersimpan otomatis.';
+
+        return $this->response->setJSON(['ok' => true, 'message' => $message, 'savedAt' => date('H:i:s')]);
+    }
+
+    public function revisions(int $id)
+    {
+        $db = db_connect();
+        $row = $db->table($this->table)->where('id', $id)->get()->getRowArray();
+        if (! $row) {
+            return redirect()->to('/admin/' . $this->route)->with('error', 'Konten tidak ditemukan.');
+        }
+
+        $revisions = $db->table('content_revisions r')
+            ->select('r.id, r.snapshot, r.created_at, u.name AS editor')
+            ->join('users u', 'u.id = r.user_id', 'left')
+            ->where('r.content_type', $this->table)
+            ->where('r.content_id', $id)
+            ->orderBy('r.id', 'DESC')
+            ->limit(5)
+            ->get()
+            ->getResultArray();
+        foreach ($revisions as &$revision) {
+            $revision['snapshot'] = json_decode($revision['snapshot'], true) ?: [];
+        }
+        unset($revision);
+
+        return view('admin/content/revisions', [
+            'title' => 'Riwayat Revisi: ' . $row['title'],
+            'cfg' => $this->cfg(),
+            'row' => $row,
+            'revisions' => $revisions,
+        ]);
+    }
+
+    public function restoreRevision(int $id, int $revisionId)
+    {
+        $db = db_connect();
+        $row = $db->table($this->table)->where('id', $id)->where('status !=', 'trash')->get()->getRowArray();
+        $revision = $db->table('content_revisions')
+            ->where('id', $revisionId)
+            ->where('content_type', $this->table)
+            ->where('content_id', $id)
+            ->get()
+            ->getRowArray();
+        if (! $row || ! $revision) {
+            return redirect()->to('/admin/' . $this->route)->with('error', 'Konten atau revisi tidak ditemukan.');
+        }
+
+        $snapshot = json_decode($revision['snapshot'], true);
+        if (! is_array($snapshot) || trim((string) ($snapshot['title'] ?? '')) === '') {
+            return redirect()->back()->with('error', 'Data revisi tidak valid dan tidak dapat dipulihkan.');
+        }
+
+        $data = [
+            'title' => mb_substr(trim($snapshot['title']), 0, 200),
+            'slug' => $this->uniqueSlug((string) ($snapshot['slug'] ?? $snapshot['title']), $id),
+            'content' => strip_tags((string) ($snapshot['content'] ?? ''), self::ALLOWED_TAGS),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        if (! $this->isPage()) {
+            $categoryId = (int) ($snapshot['category_id'] ?? 0);
+            if ($categoryId > 0 && $db->table('categories')->where('id', $categoryId)->countAllResults() === 0) {
+                $categoryId = 0;
+            }
+            $data['excerpt'] = (string) ($snapshot['excerpt'] ?? '');
+            $data['category_id'] = $categoryId > 0 ? $categoryId : null;
+        }
+
+        $db->table($this->table)->where('id', $id)->update($data);
+        (new ActivityLogModel())->record((int) session('userId'), 'content_revision_restored', $this->route, 'Memulihkan revisi konten ID ' . $id);
+
+        return redirect()->to("/admin/{$this->route}/$id/edit")->with('success', 'Revisi berhasil dipulihkan.');
+    }
+
+    public function bulk()
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) $this->request->getPost('ids')),
+            static fn (int $id): bool => $id > 0
+        )));
+        $action = (string) $this->request->getPost('bulk_action');
+        if ($ids === [] || ! in_array($action, ['draft', 'publish', 'trash', 'restore'], true)) {
+            return redirect()->back()->with('error', 'Pilih konten dan aksi massal yang valid.');
+        }
+
+        $requiredPermission = match ($action) {
+            'publish' => $this->route . '.publish',
+            'trash', 'restore' => $this->route . '.delete',
+            default => $this->route . '.edit',
+        };
+        if (! can($requiredPermission)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki izin untuk aksi massal tersebut.');
+        }
+
+        $db = db_connect();
+        $query = $db->table($this->table)->whereIn('id', $ids);
+        if ($action === 'restore') {
+            $query->where('status', 'trash')->update(['status' => 'draft', 'trashed_at' => null, 'updated_at' => date('Y-m-d H:i:s')]);
+        } elseif ($action === 'trash') {
+            $query->where('status !=', 'trash')->update(['status' => 'trash', 'trashed_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+        } elseif ($action === 'publish') {
+            $query->where('status !=', 'trash')->update(['status' => 'publish', 'published_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+        } else {
+            $query->where('status !=', 'trash')->update(['status' => 'draft', 'published_at' => null, 'updated_at' => date('Y-m-d H:i:s')]);
+        }
+
+        (new ActivityLogModel())->record((int) session('userId'), 'content_bulk_updated', $this->route, 'Aksi massal ' . $action . ' untuk ' . count($ids) . ' konten');
+
+        return redirect()->back()->with('success', 'Aksi massal berhasil diterapkan.');
     }
 
     public function create()
@@ -97,7 +328,11 @@ abstract class ContentBase extends BaseController
 
         $db   = db_connect();
         $data = $this->collect(null) + ['author_id' => (int) session('userId'), 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')];
-        $thumbnail = $this->storeThumbnailUpload();
+        try {
+            $thumbnail = $this->storeThumbnailUpload() ?? $this->selectedMediaThumbnail();
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         if ($thumbnail !== null) {
             $data['thumbnail'] = $thumbnail;
         }
@@ -116,7 +351,11 @@ abstract class ContentBase extends BaseController
         }
 
         $data = $this->collect($id) + ['updated_at' => date('Y-m-d H:i:s'), 'trashed_at' => null];
-        $thumbnail = $this->storeThumbnailUpload();
+        try {
+            $thumbnail = $this->storeThumbnailUpload() ?? $this->selectedMediaThumbnail();
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         if ($thumbnail !== null) {
             $data['thumbnail'] = $thumbnail;
         }
@@ -250,6 +489,33 @@ abstract class ContentBase extends BaseController
         return $filename;
     }
 
+    private function selectedMediaThumbnail(): ?string
+    {
+        if ($this->isPage()) {
+            return null;
+        }
+
+        $mediaId = trim((string) $this->request->getPost('thumbnail_media_id'));
+        if ($mediaId === '') {
+            return null;
+        }
+        if (! ctype_digit($mediaId) || (int) $mediaId < 1) {
+            throw new \RuntimeException('Pilihan gambar thumbnail tidak valid.');
+        }
+
+        $media = db_connect()->table('media_assets')
+            ->select('file_name')
+            ->where('id', (int) $mediaId)
+            ->like('mime_type', 'image/')
+            ->get()
+            ->getRowArray();
+        if (! $media) {
+            throw new \RuntimeException('Gambar dari Media Library tidak ditemukan atau formatnya tidak didukung.');
+        }
+
+        return 'media/' . basename((string) $media['file_name']);
+    }
+
     protected function uniqueSlug(string $raw, ?int $id): string
     {
         helper('url');
@@ -261,5 +527,20 @@ abstract class ContentBase extends BaseController
         }
 
         return $slug;
+    }
+
+    private function parsePublishedAt(string $value): string|null|false
+    {
+        if ($value === '') {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return false;
+        }
+
+        return $date->format('Y-m-d H:i:s');
     }
 }

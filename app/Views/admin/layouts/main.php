@@ -27,8 +27,8 @@ $M = [
             ['Kategori', 'admin/categories', 'posts.view'], $S('Tag', 'tag', 'posts.view'), $S('Komentar', 'komentar', 'posts.view')]],
         ['Halaman', 'file-earmark-text', null, 'pages.view', [
             ['Semua Halaman', 'admin/pages', 'pages.view'], ['Tambah Baru', 'admin/pages/create', 'pages.create']]],
-        ['Media Library', 'images', 'admin/soon/media-library', 'media.view'],
-        ['Galeri Kegiatan', 'collection', 'admin/soon/galeri-kegiatan', 'media.view'],
+        ['Media Library', 'images', 'admin/media', 'media.view'],
+        ['Galeri Kegiatan', 'collection', 'admin/galleries', 'media.view'],
     ],
     'Modul Khusus Sekolah' => [
         ['Direktori SDM', 'person-badge', null, 'school_profile.view', [

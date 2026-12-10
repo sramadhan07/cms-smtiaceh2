@@ -5,12 +5,13 @@
 $featuredNews = $featuredNews ?? [];
 $mostRead = $mostRead ?? [];
 $rows = $rows ?? [];
+$archiveRows = $archiveRows ?? [];
+$archiveTotal = $archiveTotal ?? count($archiveRows);
+$archivePage = $archivePage ?? 1;
+$archivePages = $archivePages ?? 1;
 $cats = $cats ?? [];
 $cat = $cat ?? '';
 $q = $q ?? '';
-$page = $page ?? 1;
-$pages = $pages ?? 1;
-$total = $total ?? count($rows);
 $hasViewCount = $hasViewCount ?? false;
 $weather = $weather ?? null;
 $prayerSchedule = $prayerSchedule ?? null;
@@ -22,7 +23,7 @@ $pageUrl = static function (int $targetPage) use ($cat, $q): string {
         'page' => $targetPage > 1 ? $targetPage : null,
     ], static fn ($value): bool => $value !== null && $value !== '');
 
-    return base_url('berita') . ($params !== [] ? '?' . http_build_query($params) : '') . '#artikel';
+    return base_url('berita') . ($params !== [] ? '?' . http_build_query($params) : '') . '#arsip';
 };
 $categoryUrl = static function (string $slug) use ($q): string {
     $params = array_filter([
@@ -52,9 +53,15 @@ $categoryUrl = static function (string $slug) use ($q): string {
   </header>
 
   <div class="news-dashboard">
-    <div class="news-dashboard-feature">
+    <section class="news-dashboard-feature" aria-labelledby="featuredHeading">
+      <div class="news-featured-heading">
+        <div>
+          <span class="news-hub-eyebrow">SOROTAN SEKOLAH</span>
+          <h2 id="featuredHeading">Berita Utama</h2>
+        </div>
+      </div>
       <?php if ($featuredNews): ?>
-      <div class="swiper news-featured-swiper" aria-label="Berita utama">
+      <div class="swiper news-featured-swiper" id="newsFeaturedSlider" aria-label="Berita utama">
         <div class="swiper-wrapper">
           <?php foreach ($featuredNews as $index => $featured): ?>
           <div class="swiper-slide">
@@ -75,16 +82,22 @@ $categoryUrl = static function (string $slug) use ($q): string {
           </div>
           <?php endforeach; ?>
         </div>
-      </div>
-      <?php if (count($featuredNews) > 1): ?>
-      <div class="news-featured-controls" aria-label="Navigasi berita utama">
-        <div class="swiper-pagination news-featured-pagination"></div>
-        <div class="news-featured-control-group">
-          <span><?= count($featuredNews) ?> BERITA</span>
+        <?php if (count($featuredNews) > 1): ?>
+        <div class="news-featured-overlay-controls" aria-label="Navigasi berita utama">
           <button type="button" class="news-featured-prev" aria-label="Berita utama sebelumnya">&larr;</button>
           <button type="button" class="news-featured-next" aria-label="Berita utama berikutnya">&rarr;</button>
         </div>
+        <?php endif; ?>
       </div>
+      <?php else: ?>
+      <div class="news-lead-card news-lead-empty">
+        <span class="news-lead-label">BERITA UTAMA</span>
+        <h2>Belum ada berita terbaru</h2>
+        <p>Berita yang diterbitkan akan tampil di sini.</p>
+      </div>
+      <?php endif; ?>
+
+      <?php if (count($featuredNews) > 1): ?>
       <div class="news-featured-thumbnails" role="group" aria-label="Pilih berita utama">
         <?php foreach ($featuredNews as $index => $featured): ?>
         <button
@@ -105,16 +118,9 @@ $categoryUrl = static function (string $slug) use ($q): string {
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
-      <?php else: ?>
-      <div class="news-lead-card news-lead-empty">
-        <span class="news-lead-label">BERITA UTAMA</span>
-        <h2>Belum ada berita terbaru</h2>
-        <p>Berita yang diterbitkan akan tampil di sini.</p>
-      </div>
-      <?php endif; ?>
-    </div>
+    </section>
 
-    <aside class="news-dashboard-aside" aria-label="Artikel populer dan informasi">
+    <aside class="news-dashboard-aside" aria-label="Artikel populer">
       <section class="news-most-read">
         <div class="news-panel-heading">
           <div>
@@ -200,8 +206,8 @@ $categoryUrl = static function (string $slug) use ($q): string {
         <span class="news-hub-eyebrow">PILIHAN EDITOR</span>
         <h2>Jelajahi berita</h2>
       </div>
-      <?php if ($total > 0): ?>
-        <span class="news-feed-count"><?= number_format($total, 0, ',', '.') ?> artikel</span>
+      <?php if ($rows): ?>
+        <span class="news-feed-count"><?= count($rows) ?> berita terbaru</span>
       <?php endif; ?>
     </div>
 
@@ -246,27 +252,61 @@ $categoryUrl = static function (string $slug) use ($q): string {
       <p class="news-feed-empty">Belum ada berita yang cocok dengan pilihan ini.</p>
     <?php endif; ?>
 
-    <?php if ($total > 0): ?>
-    <nav class="news-pager" aria-label="Navigasi halaman berita">
-      <?php if ($page > 1): ?>
-        <a class="pager-btn" rel="prev" href="<?= esc($pageUrl($page - 1)) ?>">&larr; Sebelumnya</a>
+  </section>
+
+  <section class="news-archive" id="arsip" aria-labelledby="archiveHeading">
+    <div class="news-archive-heading">
+      <div>
+        <span class="news-hub-eyebrow">JELAJAHI KEMBALI</span>
+        <h2 id="archiveHeading">Daftar Berita Arsip</h2>
+        <p>Temukan kembali informasi dan cerita dari sekolah.</p>
+      </div>
+      <?php if ($archiveTotal > 0): ?>
+        <span class="news-archive-count"><?= number_format($archiveTotal, 0, ',', '.') ?> arsip</span>
+      <?php endif; ?>
+    </div>
+
+    <?php if ($archiveRows): ?>
+    <div class="news-archive-list">
+      <?php foreach ($archiveRows as $article): ?>
+      <a class="news-archive-item" href="<?= base_url('berita/' . $article['slug']) ?>">
+        <div class="news-archive-copy">
+          <div class="news-archive-meta">
+            <span class="news-archive-category"><?= esc($article['category'] ?? 'Berita') ?></span>
+            <time datetime="<?= esc(str_replace(' ', 'T', $article['published_at'])) ?>"><?= esc(tgl_id($article['published_at'])) ?></time>
+          </div>
+          <h3><?= esc($article['title']) ?></h3>
+          <p><?= esc(ringkas($article, 145)) ?></p>
+        </div>
+        <span class="news-archive-arrow" aria-hidden="true">↗</span>
+      </a>
+      <?php endforeach; ?>
+    </div>
+    <?php else: ?>
+      <p class="news-archive-empty">Belum ada berita arsip yang cocok dengan pilihan ini.</p>
+    <?php endif; ?>
+
+    <?php if ($archiveTotal > 0): ?>
+    <nav class="news-pager" aria-label="Navigasi halaman arsip berita">
+      <?php if ($archivePage > 1): ?>
+        <a class="pager-btn" rel="prev" href="<?= esc($pageUrl($archivePage - 1)) ?>">&larr; Sebelumnya</a>
       <?php else: ?>
         <span class="pager-btn is-disabled" aria-disabled="true">&larr; Sebelumnya</span>
       <?php endif; ?>
       <div class="news-pager-center">
-        <div class="pager-pages" aria-label="Pilih halaman">
-          <?php for ($number = 1; $number <= $pages; $number++): ?>
-            <?php if ($number === $page): ?>
+        <div class="pager-pages" aria-label="Pilih halaman arsip">
+          <?php for ($number = 1; $number <= $archivePages; $number++): ?>
+            <?php if ($number === $archivePage): ?>
               <span class="pager-num active" aria-current="page"><?= $number ?></span>
             <?php else: ?>
               <a class="pager-num" href="<?= esc($pageUrl($number)) ?>"><?= $number ?></a>
             <?php endif; ?>
           <?php endfor; ?>
         </div>
-        <span class="news-pager-status">Halaman <?= $page ?> dari <?= $pages ?></span>
+        <span class="news-pager-status">Halaman <?= $archivePage ?> dari <?= $archivePages ?></span>
       </div>
-      <?php if ($page < $pages): ?>
-        <a class="pager-btn" rel="next" href="<?= esc($pageUrl($page + 1)) ?>">Berikutnya &rarr;</a>
+      <?php if ($archivePage < $archivePages): ?>
+        <a class="pager-btn" rel="next" href="<?= esc($pageUrl($archivePage + 1)) ?>">Berikutnya &rarr;</a>
       <?php else: ?>
         <span class="pager-btn is-disabled" aria-disabled="true">Berikutnya &rarr;</span>
       <?php endif; ?>

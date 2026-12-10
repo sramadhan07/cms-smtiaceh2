@@ -61,11 +61,8 @@ class News extends BaseController
             ->get()
             ->getResultArray();
 
-        $buildGridQuery = static function () use ($buildPostsQuery, $featuredIds, $cat, $q) {
+        $buildFilteredQuery = static function () use ($buildPostsQuery, $cat, $q) {
             $query = $buildPostsQuery();
-            if ($featuredIds !== []) {
-                $query->whereNotIn('p.id', $featuredIds);
-            }
             if ($cat !== '') {
                 $query->where('c.slug', $cat);
             }
@@ -76,14 +73,30 @@ class News extends BaseController
             return $query;
         };
 
-        $total = $buildGridQuery()->countAllResults();
-        $perPage = 6;
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min($pages, max(1, (int) $this->request->getGet('page')));
+        $buildGridQuery = static function () use ($buildFilteredQuery, $featuredIds) {
+            $query = $buildFilteredQuery();
+            if ($featuredIds !== []) {
+                $query->whereNotIn('p.id', $featuredIds);
+            }
+
+            return $query;
+        };
+
+        $explorePerPage = 8;
         $rows = $buildGridQuery()
             ->orderBy('p.published_at', 'DESC')
             ->orderBy('p.id', 'DESC')
-            ->limit($perPage, ($page - 1) * $perPage)
+            ->limit($explorePerPage)
+            ->get()
+            ->getResultArray();
+        $archiveTotal = $buildFilteredQuery()->countAllResults();
+        $archivePerPage = 8;
+        $archivePages = max(1, (int) ceil($archiveTotal / $archivePerPage));
+        $archivePage = min($archivePages, max(1, (int) $this->request->getGet('page')));
+        $archiveRows = $buildFilteredQuery()
+            ->orderBy('p.published_at', 'DESC')
+            ->orderBy('p.id', 'DESC')
+            ->limit($archivePerPage, ($archivePage - 1) * $archivePerPage)
             ->get()
             ->getResultArray();
         $weather = $this->getWeather();
@@ -92,9 +105,10 @@ class News extends BaseController
         return view('frontend/news_index', [
             'title' => 'Berita & Artikel',
             'rows' => $rows,
-            'pages' => $pages,
-            'page' => $page,
-            'total' => $total,
+            'archiveRows' => $archiveRows,
+            'archiveTotal' => $archiveTotal,
+            'archivePages' => $archivePages,
+            'archivePage' => $archivePage,
             'cats' => $cats,
             'cat' => $cat,
             'q' => $q,

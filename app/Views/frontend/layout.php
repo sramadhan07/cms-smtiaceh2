@@ -24,6 +24,7 @@ $isHome = $currentUri === '';
 $isNews = str_starts_with($currentUri, 'berita');
 $isPpid = $currentUri === 'ppid';
 $isSpmb = $currentUri === 'spmb';
+$isGallery = str_starts_with($currentUri, 'galeri');
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
@@ -36,7 +37,7 @@ $isSpmb = $currentUri === 'spmb';
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=12') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=19') ?>">
 </head>
 <body>
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -78,7 +79,7 @@ $isSpmb = $currentUri === 'spmb';
 
 <footer>
   <span>&copy; <?= date('Y') ?> SMK SMTI Banda Aceh &middot; Kementerian Perindustrian RI.</span>
-  <span><a href="<?= base_url('berita') ?>">Berita</a> &middot; <a href="<?= base_url('ppid') ?>">PPID</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navPages as $p): ?> &middot; <a href="<?= base_url($p['slug']) ?>"><?= esc($p['title']) ?></a><?php endforeach; ?></span>
+  <span><a href="<?= base_url('berita') ?>">Berita</a> &middot; <a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('ppid') ?>">PPID</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navPages as $p): ?> &middot; <a href="<?= base_url($p['slug']) ?>"><?= esc($p['title']) ?></a><?php endforeach; ?></span>
   <span>Banda Aceh, Aceh &middot; Indonesia</span>
 </footer>
 
@@ -105,11 +106,12 @@ $isSpmb = $currentUri === 'spmb';
         <a href="<?= base_url($p['slug']) ?>" class="<?= ($currentUri === trim($p['slug'], '/')) ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
       <?php endforeach; ?>
       <a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>"><span class="si"><?= $svg('news') ?></span>Berita<?= $svg('arrow', 'go') ?></a>
+      <a href="<?= base_url('galeri') ?>" class="<?= $isGallery ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span>Galeri Kegiatan<?= $svg('arrow', 'go') ?></a>
       <a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>"><span class="si"><?= $svg('info') ?></span>Layanan PPID<?= $svg('arrow', 'go') ?></a>
     </div>
     <a href="<?= base_url('spmb') ?>" class="btn-nav-spmb sheet-cta"><span class="dot"></span><span class="lbl">Daftar SPMB Sekarang</span><?= $svg('arrow', 'ar') ?></a>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="<?= base_url('assets/js/site.js?v=8') ?>"></script>
+<script src="<?= base_url('assets/js/site.js?v=10') ?>"></script>
 </body></html>
