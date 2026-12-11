@@ -121,7 +121,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=20') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=21') ?>">
 </head>
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -161,6 +161,9 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
       <?php endforeach; ?>
     </ul>
   </div>
+  <button type="button" class="nav-menu-toggle" id="sheetOpen" aria-haspopup="dialog" aria-controls="sheet" aria-label="Buka menu navigasi">
+    <?= $svg('menu') ?>
+  </button>
 </nav>
 
 <main><?= $this->renderSection('content') ?></main>
@@ -170,11 +173,6 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
   <span><?php foreach ($navigationItems as $itemIndex => $item): ?><?= $itemIndex > 0 ? ' &middot; ' : '' ?><?php if ($item['children'] === []): ?><a href="<?= esc($item['href']) ?>"<?= $item['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($item['title']) ?></a><?php else: ?><?php foreach ($item['children'] as $childIndex => $child): ?><?= $childIndex > 0 ? ' &middot; ' : '' ?><a href="<?= esc($child['href']) ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a><?php endforeach; ?><?php endif; ?><?php endforeach; ?></span>
   <span><?= esc($identity['location_name']) ?> &middot; Indonesia</span>
 </footer>
-
-<!-- ===== MOBILE: tab bar ala aplikasi ===== -->
-<div class="tabbar" role="navigation" aria-label="Navigasi utama">
-  <button type="button" class="tb" id="sheetOpen" aria-haspopup="dialog" aria-controls="sheet"><span class="tb-ic"><?= $svg('menu') ?></span><small>Menu</small></button>
-</div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu lengkap" aria-hidden="true">
   <div class="sheet-bg" data-close></div>

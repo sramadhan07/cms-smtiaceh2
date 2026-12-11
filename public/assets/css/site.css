@@ -92,6 +92,7 @@ main, header, footer, section { position: relative; z-index: 2; }
   scrollbar-color: rgba(0, 102, 178, .35) transparent;
 }
 .nav-center.nav-dropdown-open { overflow: visible; }
+.nav-menu-toggle { display: none; }
 .logo { display: flex; align-items: center; gap: .75rem; font-weight: 800; color: var(--kmp-navy); }
 .logo em {
   display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
@@ -112,14 +113,14 @@ main, header, footer, section { position: relative; z-index: 2; }
 #navMenu li { list-style: none; }
 #navMenu > li > a,
 #navMenu > li > button.nav-dropdown-toggle {
-  position: relative; display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 1rem;
+  position: relative; display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 .9rem;
   font-size: .86rem; font-weight: 700; color: #334155; white-space: nowrap;
   transition: color .2s, background .2s;
 }
 #navMenu > li > a::after,
 #navMenu > li > button.nav-dropdown-toggle::after {
-  content: ""; position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 3px;
-  background: var(--green); transform: scaleX(0); transform-origin: left; transition: transform .22s ease;
+  content: ""; position: absolute; left: .9rem; right: .9rem; bottom: 0; height: 3px;
+  background: var(--green); transform: scaleX(0); transform-origin: center; transition: transform .22s ease;
 }
 #navMenu > li > a:hover,
 #navMenu > li > button.nav-dropdown-toggle:hover,
@@ -133,10 +134,10 @@ main, header, footer, section { position: relative; z-index: 2; }
 #navMenu > li > button.nav-dropdown-toggle:focus-visible::after { background: #fff; transform: scaleX(1); }
 #navMenu > li > a.active,
 #navMenu > li > button.nav-dropdown-toggle.active {
-  background: var(--green); color: #fff;
+  color: var(--green);
 }
 #navMenu > li > a.active::after,
-#navMenu > li > button.nav-dropdown-toggle.active::after { background: #fff; transform: scaleX(1); }
+#navMenu > li > button.nav-dropdown-toggle.active::after { background: var(--green); transform: scaleX(1); }
 #navMenu > li > button.nav-dropdown-toggle {
   border: 0;
   background: transparent;
@@ -158,7 +159,7 @@ main, header, footer, section { position: relative; z-index: 2; }
   padding: .45rem;
   border: 1px solid #dce8f2;
   border-top: 3px solid var(--green);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 8px 8px;
   background: #fff;
   box-shadow: 0 16px 36px rgba(0, 51, 102, .14);
 }
@@ -169,7 +170,7 @@ main, header, footer, section { position: relative; z-index: 2; }
   position: static;
   z-index: auto;
   padding: .72rem .85rem;
-  border-radius: 6px;
+  border-radius: 4px;
   color: #334155;
   font-size: .83rem;
 }
@@ -207,7 +208,7 @@ main, header, footer, section { position: relative; z-index: 2; }
 @keyframes spmbPing { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3); opacity: 0; } }
 @keyframes spmbNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 
-.tabbar, .sheet { display: none; }
+.sheet { display: none; }
 
 /* Tombol Modern */
 .btn {
@@ -866,7 +867,7 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
 /* ================= TABLET / HP — TAMPILAN SEPERTI APLIKASI ================= */
 @media (max-width: 820px) {
   html { -webkit-tap-highlight-color: transparent; scroll-padding-top: 70px; }
-  body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
+  body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
   a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
   #mainNav, #mainNav.sc { grid-template-columns: 1fr auto; }
@@ -875,49 +876,20 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
     background: rgba(255, 255, 255, .92); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   }
   .nav-center { display: none; }
+  .nav-menu-toggle {
+    display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #dce8f2;
+    border-radius: 8px; background: #fff; color: var(--kmp-navy); cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .nav-menu-toggle:hover, .nav-menu-toggle:focus-visible {
+    background: var(--blue); border-color: var(--blue); color: #fff; outline: none;
+  }
+  .nav-menu-toggle .i { width: 22px; height: 22px; }
   .logo { gap: .6rem; }
   .logo em { width: 38px; height: 38px; border-radius: 11px; font-size: .72rem; }
   .logo-sub strong { font-size: .9rem; }
   .logo-sub span { font-size: .6rem; }
   .nav-right .btn-nav-spmb { padding: .55rem .95rem .55rem .85rem; font-size: .78rem; animation: spmbFlow 5s linear infinite; }
-
-  .tabbar {
-    display: grid; grid-template-columns: 1fr; align-items: end;
-    position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
-    padding: .45rem .3rem .4rem; border-radius: 26px;
-    background: rgba(255, 255, 255, .94); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
-    border: 1px solid rgba(0, 102, 178, .12); box-shadow: 0 18px 40px -10px rgba(0, 51, 102, .32), 0 2px 8px rgba(0, 51, 102, .06);
-  }
-  .tb {
-    display: flex; flex-direction: column; align-items: center; gap: .18rem; background: 0; border: 0; padding: .1rem 0;
-    color: #64748b; font: inherit; cursor: pointer; position: relative; transition: color .25s, transform .2s;
-  }
-  .tb small { font-size: .66rem; font-weight: 700; letter-spacing: .02em; line-height: 1; }
-  .tb-ic {
-    display: grid; place-items: center; width: 50px; height: 30px; border-radius: 99px;
-    transition: background .3s, color .3s, transform .35s cubic-bezier(.34, 1.56, .64, 1);
-  }
-  .tb .i { width: 22px; height: 22px; }
-  .tb:active { transform: scale(.9); }
-  .tb.active { color: var(--blue); }
-  .tb.active .tb-ic { background: linear-gradient(135deg, var(--sky), var(--mint)); color: var(--blue); transform: translateY(-2px); }
-  .tb.active small { color: var(--kmp-navy); }
-
-  .tb-fab { color: var(--green); }
-  .tb-fab .tb-ic {
-    width: 58px; height: 58px; margin-top: -30px; border-radius: 50%; color: #fff;
-    background: linear-gradient(120deg, var(--green), var(--emerald), var(--blue), var(--green)); background-size: 300% 100%;
-    border: 4px solid #fff; box-shadow: 0 12px 24px -6px rgba(16, 185, 129, .75);
-    animation: spmbFlow 5s linear infinite, fabBounce 2.6s ease-in-out infinite;
-  }
-  .tb-fab .tb-ic:after {
-    content: ""; position: absolute; top: -30px; left: 50%; width: 58px; height: 58px; margin-left: -29px; border-radius: 50%;
-    border: 2px solid var(--emerald); animation: spmbPing 2s ease-out infinite; pointer-events: none;
-  }
-  .tb-fab .i { width: 25px; height: 25px; }
-  .tb-fab.active .tb-ic { background: linear-gradient(120deg, var(--green), var(--emerald), var(--blue), var(--green)); background-size: 300% 100%; color: #fff; transform: none; }
-  .tb-fab small { color: var(--green); }
-  @keyframes fabBounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 
   .sheet { display: block; position: fixed; inset: 0; z-index: 80; visibility: hidden; pointer-events: none; }
   .sheet.open { visibility: visible; pointer-events: auto; }
@@ -1697,12 +1669,10 @@ footer a:hover { color: #ffffff; text-decoration: underline; }
   .news-pager { justify-content: center; gap: .4rem; padding: .65rem; }
   .news-pager .pager-btn { flex: 1 1 38%; }
   .news-pager-center { order: 3; flex-basis: 100%; }
-  .tb small { font-size: .6rem; }
-  .tb-ic { width: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-nav-spmb, .btn-nav-spmb:before, .btn-nav-spmb .dot:after, .btn-nav-spmb .ar, .tb-fab .tb-ic, .tb-fab .tb-ic:after, .news-mini-card { animation: none !important; }
+  .btn-nav-spmb, .btn-nav-spmb:before, .btn-nav-spmb .dot:after, .btn-nav-spmb .ar, .news-mini-card { animation: none !important; }
   .rv { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
