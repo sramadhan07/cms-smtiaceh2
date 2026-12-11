@@ -11,7 +11,7 @@
 <div class="alert alert-info small">Menu tanpa induk ditampilkan sebagai menu utama. Pilih menu induk untuk membuat submenu. Menghapus menu utama juga menghapus seluruh submenu di bawahnya.</div>
 
 <?php if (! $items): ?>
-    <div class="card p-4 text-center text-muted">Belum ada menu navigasi. Jalankan migrasi terbaru untuk menambahkan menu bawaan Profil Sekolah dan Program Keahlian.</div>
+    <div class="card p-4 text-center text-muted">Belum ada menu navigasi. Tambahkan menu utama atau submenu untuk menampilkan navigasi website.</div>
 <?php else: ?>
     <div class="table-responsive card">
         <table class="table table-hover align-middle mb-0">
