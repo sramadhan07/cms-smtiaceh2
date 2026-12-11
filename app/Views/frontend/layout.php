@@ -140,10 +140,9 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     </div>
   </a>
 
-  <!-- TENGAH: Kapsul menu (desktop) dengan sliding pill -->
+  <!-- Menu utama desktop -->
   <div class="nav-center">
     <ul id="navMenu">
-      <li class="nav-pill-indicator" id="navIndicator" aria-hidden="true"></li>
       <?php foreach ($navigationItems as $itemIndex => $item): ?>
       <?php if ($item['children'] === []): ?>
         <li><a href="<?= esc($item['href']) ?>" class="<?= $isNavigationPathActive($item['path']) ? 'active' : '' ?>"<?= $item['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($item['title']) ?></a></li>
